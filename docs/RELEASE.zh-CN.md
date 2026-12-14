@@ -161,7 +161,7 @@ bash scripts/build-local.sh
 | 安装 packages + luci 两个 feed | 三个包依赖 ucode、rpcd、curl、luci-base |
 | `CONFIG_LIBCURL_OPENSSL=y` | 不选 TLS 后端，curl 的 configure 会以 "TLS not detected" 失败，而那不是 manager 的问题 |
 | 按 `PKG_HASH` 校验 95 MB 归档 | 那两个静态二进制是 `airconnect-engine` 的全部载荷 |
-| 四个包分别 `make compile` | 失败时能指名是哪个包，而不是停在某个匿名目标上；中文包由 `luci.mk` 根据 `po/zh_Hans` 动态生成 |
+| 三个包分别 `make compile` | 失败时能指名是哪个包，而不是停在某个匿名目标上；中文包没有独立的编译目标，由 `luci.mk` 在编译 LuCI 包时随父包一并生成 |
 | 用 `apk manifest` 回读产物 | 空的 `bin/packages` 或缺少中文翻译包会被当成成功发布 |
 
 产物在 `packages/output/`，可以直接 `scp` 到路由器上装。
