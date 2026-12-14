@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.0...v0.2.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** download the SDK from the directory upstream publishes it in ([4f5157a](https://github.com/tzzs/openwrt-airconnect/commit/4f5157a876c87cacfe6db0b6e269cd35f517dd8e))
+* **build:** download the SDK from the directory upstream publishes it in ([e30e7e8](https://github.com/tzzs/openwrt-airconnect/commit/e30e7e8bbf94b26fa8192733bbbc42f3dc7e997c))
+
 ## [0.2.0](https://github.com/tzzs/openwrt-airconnect/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
