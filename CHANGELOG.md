@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.4](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.3...v0.2.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** build the generated translation package through its parent ([f48c8a7](https://github.com/tzzs/openwrt-airconnect/commit/f48c8a72695eb61166d2c6952995863494710670))
+* **build:** build the generated translation package through its parent ([2e38caf](https://github.com/tzzs/openwrt-airconnect/commit/2e38caf94c5cfb6540e05643b4625bcbd65acd52))
+* **luci:** let luci.mk register the translation package ([e02e676](https://github.com/tzzs/openwrt-airconnect/commit/e02e6769d7417f05e8c07d243d78642783dacb50))
+* **luci:** let luci.mk register the translation package ([1c65b14](https://github.com/tzzs/openwrt-airconnect/commit/1c65b14c5ca6aea3fa492b6ab9a9d8f9ff87448c))
+
 ## [0.2.3](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.2...v0.2.3) (2026-12-14)
 
 
