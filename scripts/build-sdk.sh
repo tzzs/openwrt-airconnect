@@ -389,6 +389,14 @@ esac
 
 build_one() {
 	name="$1"
+	# luci.mk generates luci-i18n-* inside the LuCI app's Makefile, so the SDK
+	# has no package/<name>/compile target for it: invoking one fails with
+	# "No rule to make target". Build the parent instead; it produces the
+	# translation package as a sub-package.
+	target_name="$name"
+	if [ "$name" = 'luci-i18n-airconnect-manager-zh-cn' ]; then
+		target_name="$translation_parent"
+	fi
 	log="${logdir}/${name}.log"
 	say "compiling ${name} (log: ${log})"
 	job_args="$make_args"
@@ -398,7 +406,7 @@ build_one() {
 			"$PROGRAM" "$name" >&2
 	fi
 	# shellcheck disable=SC2086  # job_args is intentionally word split
-	if (cd "$sdk" && make ${job_args} "package/${name}/compile" V=s) >"$log" 2>&1; then
+	if (cd "$sdk" && make ${job_args} "package/${target_name}/compile" V=s) >"$log" 2>&1; then
 		return 0
 	fi
 	# The real error is usually far above the tail: OpenWrt prints the failing

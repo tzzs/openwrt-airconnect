@@ -280,10 +280,15 @@ jobs:
         # V=s so a failure shows the real error instead of the last few lines of
         # a summary. Each package is built separately: one failure then names
         # the package instead of stopping the whole run with a generic message.
+        # The translation package is deliberately not in this list: luci.mk
+        # generates it inside the LuCI app's Makefile, so the SDK has no
+        # package/<name>/compile target for it (invoking one fails with
+        # "No rule to make target"). The LuCI app's compile builds it as a
+        # sub-package while its CONFIG symbol stays selected above.
         run: |
           set -eu
           cd ~/sdk
-          for p in airconnect-engine airconnect-manager luci-app-airconnect-manager luci-i18n-airconnect-manager-zh-cn; do
+          for p in airconnect-engine airconnect-manager luci-app-airconnect-manager; do
             echo "::group::make package/$p/compile"
             make "package/$p/compile" V=s
             echo "::endgroup::"
