@@ -404,6 +404,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
+          # This job has no checkout, so gh finds no git remote to resolve
+          # the repository from and dies with "not a git repository".
+          # GH_REPO names it without one.
+          GH_REPO: ${{ github.repository }}
         run: |
           set -eu
           # --clobber so a re-run of the same tag replaces rather than fails.
