@@ -76,6 +76,8 @@ npm test
 
 - [旧实例迁移手册](docs/MIGRATION.zh-CN.md)：从旧 AirConnect 安装迁移、验证与回退。
 - [发布与安装说明](docs/RELEASE.zh-CN.md)：目标平台、发布流程及发布前验收事项。
+- [架构设计](docs/ARCHITECTURE.zh-CN.md)：Windows 应用、统一管理中心、分组分发与仓库策略。
+- [Windows 测试包](apps/windows/README.zh-CN.md)：在 Windows 上运行 AirConnect 桥接、构建与测试。
 
 ## 来源与许可
 
