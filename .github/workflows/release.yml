@@ -103,6 +103,9 @@ jobs:
           - target: armsr-armv8
             arch: aarch64_generic
             sdk_version: '25.12.6'
+            # The download directory is not the target name: upstream nests this
+            # SDK under armsr/armv8, so the path and the archive name differ.
+            sdk_target: armsr/armv8
             gcc: '14.3.0'
             libc: musl
           # Not yet verified on hardware, and there is no x86_64 device to verify it
@@ -111,6 +114,7 @@ jobs:
           # - target: x86-64
           #   arch: x86_64_generic
           #   sdk_version: '25.12.6'
+          #   sdk_target: x86-64
           #   gcc: '14.3.0'
           #   libc: musl
 
@@ -132,7 +136,7 @@ jobs:
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         env:
           SDK_URL: >-
-            https://downloads.openwrt.org/releases/${{ matrix.sdk_version }}/targets/${{ matrix.target }}/openwrt-sdk-${{ matrix.sdk_version }}-${{ matrix.target }}_gcc-${{ matrix.gcc }}_musl.Linux-x86_64.tar.zst
+            https://downloads.openwrt.org/releases/${{ matrix.sdk_version }}/targets/${{ matrix.sdk_target }}/openwrt-sdk-${{ matrix.sdk_version }}-${{ matrix.target }}_gcc-${{ matrix.gcc }}_musl.Linux-x86_64.tar.zst
         run: |
           set -eu
           mkdir -p ~/sdk

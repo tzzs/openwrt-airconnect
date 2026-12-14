@@ -403,6 +403,24 @@ else
 	no 'the SDK cache key includes the version' 'key does not name the version'
 fi
 
+# The download directory is not the target name: upstream nests the ARM SDK
+# under armsr/armv8, so building the URL from the target alone gives a 404 that
+# only shows up when a release is cut.
+if grep -q 'targets/${{ matrix.sdk_target }}/' .github/workflows/release.yml &&
+	grep -qE 'sdk_target: armsr/armv8' .github/workflows/release.yml; then
+	ok 'the SDK URL uses the download directory, not the target name'
+else
+	no 'the SDK URL uses the download directory, not the target name' \
+		'the SDK is not under targets/armsr/armv8'
+fi
+if grep -q "SDK_TARGET='armsr/armv8'" scripts/build-local.sh &&
+	grep -q 'targets/${SDK_TARGET}/' scripts/build-local.sh; then
+	ok 'the local build script downloads the SDK from the same directory'
+else
+	no 'the local build script downloads the SDK from the same directory' \
+		'SDK_TARGET does not match the workflow'
+fi
+
 # ---------------------------------------------------------------------------
 section 'the build checks its own output'
 

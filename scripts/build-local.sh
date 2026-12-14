@@ -31,7 +31,10 @@
 set -euo pipefail
 
 SDK_VERSION='25.12.6'
+# TARGET names the SDK archive and the package architecture. The download
+# directory is a different path: upstream nests this target under armsr/armv8.
 TARGET='armsr-armv8'
+SDK_TARGET='armsr/armv8'
 ARCH='aarch64_generic'
 GCC='14.3.0'
 LIBC='musl'
@@ -88,7 +91,7 @@ OUTPUT=${OUTPUT:-"${root}/packages/output"}
 SDK_NAME="openwrt-sdk-${SDK_VERSION}-${TARGET}_gcc-${GCC}_${LIBC}.Linux-x86_64"
 SDK_DIR="${HOME}/${SDK_NAME}"
 SDK_TARBALL="/tmp/${SDK_NAME}.tar.zst"
-SDK_URL="https://downloads.openwrt.org/releases/${SDK_VERSION}/targets/${TARGET}/${SDK_NAME}.tar.zst"
+SDK_URL="https://downloads.openwrt.org/releases/${SDK_VERSION}/targets/${SDK_TARGET}/${SDK_NAME}.tar.zst"
 
 # The upstream archive the engine recipe expects. The hash is the recipe's own
 # PKG_HASH; a mismatch means either a bad download or a recipe that was edited
