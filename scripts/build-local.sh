@@ -328,11 +328,21 @@ ls -la "$OUTPUT"/*.apk
 # A package that apk itself cannot read is not a package. apk-tools is present on
 # any Linux host that has an apk-based system, and on others it can be installed;
 # when it is missing the check is skipped rather than failing the build.
+#
+# `apk extract`, not `apk manifest`: manifest reads the installed database, which
+# does not exist on a build host, so it fails with "Unable to read database"
+# before it looks at the package at all.
 if command -v apk >/dev/null 2>&1; then
 	log 'checking the package contents'
+	unpacked=$(mktemp -d)
+	trap 'rm -rf "$unpacked"' EXIT
 	for apk in "$OUTPUT"/*.apk; do
-		apk manifest --allow-untrusted "$apk" >/dev/null ||
+		rm -rf "${unpacked:?}/pkg"
+		mkdir -p "$unpacked/pkg"
+		apk extract --no-chown --destination "$unpacked/pkg" "$apk" >/dev/null ||
 			die "$(basename "$apk") cannot be read by apk"
+		test -n "$(ls -A "$unpacked/pkg")" ||
+			die "$(basename "$apk") unpacked to an empty directory"
 	done
 	echo "all packages are readable by apk"
 else
