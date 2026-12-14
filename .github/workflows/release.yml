@@ -413,10 +413,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
+          # This job downloads the artifacts instead of checking out the
+          # repository, so gh has no git repository to read the tag from and
+          # fails with "fatal: not a git repository". Naming the repository
+          # explicitly is enough.
+          REPO: ${{ github.repository }}
         run: |
           set -eu
           # --clobber so a re-run of the same tag replaces rather than fails.
-          gh release upload "$TAG" dist/*.apk --clobber
+          gh release upload "$TAG" dist/*.apk --clobber --repo "$REPO"
 
   # The Pages site is the package repository. GitHub Releases remains the
   # human-facing version archive; Pages supplies packages.adb so apk can

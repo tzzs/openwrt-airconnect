@@ -204,6 +204,10 @@ block = text[start:end]
 assert '      contents: write' in block
 assert 'actions/download-artifact@v4' in block
 assert 'gh release upload' in block
+# The job downloads the artifacts instead of checking out the repository, so
+# gh has no git repository to read the tag from and fails with "fatal: not a
+# git repository" unless the repository is named explicitly.
+assert '--repo "$REPO"' in block
 PY
 then
 	ok 'upload-release isolates GitHub Release write access'
