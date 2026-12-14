@@ -344,16 +344,25 @@ else
 		"makefile=${mgr_version} package.json=${pkg_version}"
 fi
 
-# The generic updater only rewrites a version on a line that carries an
-# x-release-please marker. Without the marker the Makefile keeps its old
+# The generic updater only rewrites a version inside a marked block, so the
+# Makefiles need the block markers. Without them the Makefile keeps its old
 # version and the released package is out of step with package.json, which is
-# exactly what happened before this check existed.
+# exactly what happened before this check existed. The marker must stay off
+# the PKG_VERSION line: a trailing comment becomes part of the value and
+# breaks the package's build directories.
 for makefile in packages/airconnect-manager/Makefile packages/luci-app-airconnect-manager/Makefile; do
-	if grep -q '^PKG_VERSION:=.*x-release-please-version' "$makefile"; then
-		ok "$makefile carries the x-release-please-version marker"
+	if grep -q '^# x-release-please-start-version$' "$makefile" &&
+		grep -q '^# x-release-please-end$' "$makefile"; then
+		ok "$makefile carries the x-release-please block markers"
 	else
-		no "$makefile carries the x-release-please-version marker" \
+		no "$makefile carries the x-release-please block markers" \
 			'release-please would not bump this version'
+	fi
+	if grep -qE '^PKG_VERSION:=.*#' "$makefile"; then
+		no "$makefile keeps the version line free of comments" \
+			'a trailing comment becomes part of PKG_VERSION'
+	else
+		ok "$makefile keeps the version line free of comments"
 	fi
 done
 
