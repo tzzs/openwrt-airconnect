@@ -567,6 +567,21 @@ if [ -f "$local_script" ]; then
 		no 'the local script verifies the recipe hash' 'hash absent'
 	fi
 
+	# sha256sum does not expand a leading ~, so a checksum input that names the
+	# home-relative path reports the file as missing and fails the build. The
+	# path is the left side of the pipe, so the ~ is looked for there.
+	if grep -qE 'sha256sum -c -' .github/workflows/release.yml; then
+		if grep -qE '~[^|]*\| sha256sum -c -' .github/workflows/release.yml; then
+			no 'the workflow verifies the archive hash on an expanded path' \
+				'a ~ in the checksum input is not expanded by sha256sum'
+		else
+			ok 'the workflow verifies the archive hash on an expanded path'
+		fi
+	else
+		no 'the workflow verifies the archive hash on an expanded path' \
+			'no checksum verification found'
+	fi
+
 	# Same TLS backend selection, or the local build fails where CI succeeds.
 	if grep -q 'CONFIG_LIBCURL_OPENSSL=y' "$local_script" &&
 		grep -q 'CONFIG_LIBCURL_OPENSSL=y' .github/workflows/release.yml; then
