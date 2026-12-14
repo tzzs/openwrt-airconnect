@@ -370,6 +370,15 @@ jobs:
                 echo "$path missing from $apk"; exit 1; }
             done
           done
+          for apk in luci-i18n-airconnect-manager-zh-cn-*.apk; do
+            unpack "$apk"
+            for path in \
+              usr/lib/lua/luci/i18n/airconnect-manager.zh-cn.lmo \
+              etc/uci-defaults/luci-i18n-airconnect-manager-zh-cn; do
+              test -e "$GITHUB_WORKSPACE/unpacked/$path" || {
+                echo "$path missing from $apk"; exit 1; }
+            done
+          done
 
       - name: Upload the release packages artifact
         uses: actions/upload-artifact@v4

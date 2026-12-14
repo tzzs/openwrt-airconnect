@@ -482,10 +482,11 @@ else
 	ok 'the local build script does not use the manifest command'
 fi
 
-# The manager package's three load-bearing files, asserted from the built APK.
+# The manager package's load-bearing files, asserted from the built APK.
 for path in etc/init.d/airconnect-manager \
 	usr/share/rpcd/ucode/airconnect-manager \
-	etc/config/airconnect-manager; do
+	etc/config/airconnect-manager \
+	usr/share/airconnect-manager/VERSION; do
 	if grep -q "$path" .github/workflows/release.yml; then
 		ok "release.yml asserts $path is in the manager APK"
 	else
@@ -501,6 +502,29 @@ for path in usr/libexec/airconnect/airupnp \
 		ok "release.yml asserts $path is in the engine APK"
 	else
 		no "release.yml asserts $path is in the engine APK" 'not checked'
+	fi
+done
+
+# The LuCI package carries the menu entry, the permission file and the bundle
+# the page loads.
+for path in usr/share/luci/menu.d/luci-app-airconnect-manager.json \
+	usr/share/rpcd/acl.d/luci-app-airconnect-manager.json \
+	www/luci-static/resources/airbridge/app.js; do
+	if grep -q "$path" .github/workflows/release.yml; then
+		ok "release.yml asserts $path is in the LuCI APK"
+	else
+		no "release.yml asserts $path is in the LuCI APK" 'not checked'
+	fi
+done
+
+# The generated translation package carries the compiled catalogue and the
+# uci-defaults entry that registers the language.
+for path in usr/lib/lua/luci/i18n/airconnect-manager.zh-cn.lmo \
+	etc/uci-defaults/luci-i18n-airconnect-manager-zh-cn; do
+	if grep -q "$path" .github/workflows/release.yml; then
+		ok "release.yml asserts $path is in the translation APK"
+	else
+		no "release.yml asserts $path is in the translation APK" 'not checked'
 	fi
 done
 
