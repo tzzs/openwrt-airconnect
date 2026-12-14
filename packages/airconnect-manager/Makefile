@@ -4,7 +4,10 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=airconnect-manager
-PKG_VERSION:=0.1.0
+# The x-release-please-version marker is what makes release-please bump this
+# line. Without it the generic updater skips the file and the released package
+# keeps the previous version.
+PKG_VERSION:=0.1.0 # x-release-please-version
 PKG_RELEASE:=1
 
 # Adapter only: nothing is downloaded, ./files is the whole payload.
@@ -62,9 +65,13 @@ define Package/airconnect-manager/install
 	$(INSTALL_DATA) ./files/usr/share/airconnect-manager/playback.uc $(1)/usr/share/airconnect-manager/playback.uc
 	$(INSTALL_DATA) ./files/usr/share/airconnect-manager/state.uc $(1)/usr/share/airconnect-manager/state.uc
 	$(INSTALL_DATA) ./files/usr/share/airconnect-manager/files.uc $(1)/usr/share/airconnect-manager/files.uc
-	$(INSTALL_DATA) ./files/usr/share/airconnect-manager/VERSION $(1)/usr/share/airconnect-manager/VERSION
 	$(INSTALL_BIN) ./files/usr/share/airconnect-manager/runtime.uc $(1)/usr/share/airconnect-manager/runtime.uc
 	$(INSTALL_BIN) ./files/usr/share/rpcd/ucode/airconnect-manager $(1)/usr/share/rpcd/ucode/airconnect-manager
+	# The status reply reports the running version from this file. It is
+	# generated from PKG_VERSION instead of being kept in the tree, so the
+	# reported version cannot drift away from the package version.
+	printf '%s\n' '$(PKG_VERSION)' > $(1)/usr/share/airconnect-manager/VERSION
+	chmod 0644 $(1)/usr/share/airconnect-manager/VERSION
 endef
 
 $(eval $(call BuildPackage,airconnect-manager))

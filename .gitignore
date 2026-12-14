@@ -10,3 +10,4 @@ node_modules/
 sdk/
 artifacts/
 uc.out
+.agents/
