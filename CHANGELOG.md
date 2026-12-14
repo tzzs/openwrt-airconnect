@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.2...v0.2.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **package:** keep the version marker out of the PKG_VERSION value ([487aa0e](https://github.com/tzzs/openwrt-airconnect/commit/487aa0e826483cbba02ff27075a26f7d2eaaaa5a))
+* **package:** keep the version marker out of the PKG_VERSION value ([b4fd91f](https://github.com/tzzs/openwrt-airconnect/commit/b4fd91fcc4c283f2722be9797e72800bfdd407f5))
+
 ## [0.2.2](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.1...v0.2.2) (2026-12-14)
 
 
