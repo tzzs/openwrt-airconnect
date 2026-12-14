@@ -355,6 +355,20 @@ for makefile in packages/airconnect-manager/Makefile packages/luci-app-airconnec
 		no "$makefile carries the x-release-please-version marker" \
 			'release-please would not bump this version'
 	fi
+	# GNU make keeps a space before the marker's '#' as part of PKG_VERSION's
+	# value. Every path derived from it (PKG_BUILD_DIR, the stamp files, the
+	# package file names) then contains a space and splits into two targets,
+	# which is exactly how the SDK build died with "has both : and :: entries".
+	# The recipes strip the value back off; a marker line without the space
+	# needs no strip.
+	if grep -qE '^PKG_VERSION:=[^ \t]+ #' "$makefile"; then
+		if grep -qF 'PKG_VERSION:=$(strip $(PKG_VERSION))' "$makefile"; then
+			ok "$makefile strips the trailing space from PKG_VERSION"
+		else
+			no "$makefile strips the trailing space from PKG_VERSION" \
+				'the space before # splits every path derived from PKG_VERSION'
+		fi
+	fi
 done
 
 # airconnect-engine tracks upstream, not the repo. It must NOT be swept along by

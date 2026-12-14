@@ -6,6 +6,9 @@ PKG_NAME:=luci-app-airconnect-manager
 # The x-release-please-version marker is what makes release-please bump this
 # line; without it the generic updater skips the file.
 PKG_VERSION:=0.2.2 # x-release-please-version
+# Same trailing-space trap as airconnect-manager: GNU make keeps the space
+# before the marker comment in the value, splitting every derived path.
+PKG_VERSION:=$(strip $(PKG_VERSION))
 PKG_RELEASE:=1
 
 LUCI_TITLE:=AirBridge · 隔空音箱

@@ -8,6 +8,11 @@ PKG_NAME:=airconnect-manager
 # line. Without it the generic updater skips the file and the released package
 # keeps the previous version.
 PKG_VERSION:=0.2.2 # x-release-please-version
+# GNU make keeps the space before the marker comment as part of the value.
+# A path with a space in it splits every target derived from PKG_VERSION in
+# two (PKG_BUILD_DIR, the stamp files, ...), which is what broke the SDK
+# build. Strip it back off.
+PKG_VERSION:=$(strip $(PKG_VERSION))
 PKG_RELEASE:=1
 
 # Adapter only: nothing is downloaded, ./files is the whole payload.

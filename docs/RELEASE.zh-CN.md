@@ -60,6 +60,8 @@ scope 只是给人看的，不影响版本号。当前使用的 scope：`manager
 
 两个 Makefile 的 `PKG_VERSION` 行必须带 `x-release-please-version` 标记。release-please 的 generic 更新器只改写**带标记的行**；没有标记时它会跳过整个文件，release PR 就会只提升 `package.json`，两个包仍然带着旧版本号发出去。`tests/release/check-release.sh` 会检查这个标记。
 
+标记行上 `#` 前的空格有个坑：GNU make 会把这个空格保留在 `PKG_VERSION` 的值里。于是 `PKG_BUILD_DIR`、stamp 文件、包文件名等所有由 `PKG_VERSION` 派生的路径都带空格，make 按空格把目标拆成两个，SDK 构建会死在 `has both : and :: entries`。两个 Makefile 因此在标记行之后立刻用 `$(strip)` 把值修干净，`check-release.sh` 会检查这一点。不要把 strip 行删掉，也不要把标记行改成无空格形式——后者未经 release-please 验证。
+
 包安装后的 `/usr/share/airconnect-manager/VERSION` 不在源码树里，而是在安装时由 `PKG_VERSION` 生成，因此状态回复里的版本号不会和包版本脱节。
 
 `airconnect-engine` 的 `PKG_VERSION` **不**跟随仓库版本：它固定是上游 AirConnect 的版本（当前 `1.12.4`），只有上游出新版时才改。它的 `PKG_RELEASE` 在重新打包同一上游版本时 +1。
