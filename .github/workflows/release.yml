@@ -2,7 +2,7 @@ name: Release
 
 # The release pipeline.
 #
-# Four jobs, deliberately separated by trust boundary:
+# Six jobs, deliberately separated by trust boundary:
 #
 #   release-please  Opens (or updates) a release PR from Conventional Commits.
 #                   When that PR merges, it cuts the tag and the GitHub Release.
@@ -11,9 +11,19 @@ name: Release
 #                   OpenWrt SDK, builds the three functional packages plus the
 #                   generated Chinese translation package, and uploads artifacts.
 #
+#   windows-build    Calls the reusable Windows package workflow (windows.yml)
+#                   and uploads its zip as an artifact. Called here rather than
+#                   triggered by the release event: release-please creates the
+#                   release with GITHUB_TOKEN, and events created by that token
+#                   do not start new workflow runs.
+#
 #   upload-release   Downloads build artifacts and attaches the APKs to the
-#                   GitHub Release. This is the only build-adjacent job with
-#                   contents: write permission.
+#                   GitHub Release. Its contents: write permission is scoped to
+#                   this job only; the Windows upload job is scoped the same way.
+#
+#   upload-windows-release
+#                    Attaches the Windows zip to the same release. Separate from
+#                    upload-release so a Windows failure cannot block the APKs.
 #
 #   deploy-pages     Merges architecture artifacts and publishes the APK
 #                   repository to Pages with Pages/OIDC permissions only.
@@ -351,6 +361,47 @@ jobs:
           name: apk-repository-${{ matrix.arch }}
           path: pages
           if-no-files-found: error
+
+  # -------------------------------------------------------------------------
+  # windows-build
+  #
+  # Reuses the Windows workflow instead of copying its steps here. The artifact
+  # it uploads is consumed by upload-windows-release below.
+  # -------------------------------------------------------------------------
+  windows-build:
+    name: build Windows package
+    needs: release-please
+    if: needs.release-please.outputs.release_created
+    uses: ./.github/workflows/windows.yml
+
+  # -------------------------------------------------------------------------
+  # upload-windows-release
+  #
+  # Kept separate from upload-release: a Windows packaging failure must not
+  # stop the APKs from reaching the release.
+  # -------------------------------------------------------------------------
+  upload-windows-release:
+    name: upload the Windows package
+    needs: [release-please, windows-build]
+    if: needs.windows-build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: airbridge-windows-x64
+          path: dist
+
+      - name: Upload the package to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -eu
+          gh release upload "$TAG" dist/airbridge-windows-x64.zip --clobber
 
   upload-release:
     name: upload release packages

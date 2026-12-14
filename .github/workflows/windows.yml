@@ -1,0 +1,110 @@
+# Windows package pipeline.
+#
+# Assembles the ready-to-run Windows package (upstream static engines plus the
+# AirBridge launcher), runs the PowerShell suite, smoke-tests the packaged
+# engine, and keeps the zip as an artifact.
+#
+# It runs on every push and pull request so the package is always downloadable
+# from Actions, and it is called from release.yml (workflow_call) so a release
+# attaches the same zip. A separate `release: published` trigger would not
+# fire: release-please creates the release with GITHUB_TOKEN, and events
+# created by that token do not start new workflow runs.
+#
+# Why the -static.exe engines: the upstream README requires Microsoft's VC++
+# redistributable plus two DLLs for the dynamic builds, while the static ones
+# carry their libraries. "Unzip and run" is the whole point of this package.
+name: Windows package
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-package:
+    name: windows-package
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # assemble.mjs uses only Node builtins; the version is pinned to the
+          # same major as the host-test workflow.
+          node-version: 20
+
+      # The upstream archive is 95 MB and pinned by the recipe. Caching it keeps
+      # the Windows job fast and makes an offline rerun possible; the key
+      # changes when the pin in the Makefile changes.
+      - name: Cache the upstream engine archive
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: upstream-${{ runner.os }}-${{ hashFiles('packages/airconnect-engine/Makefile') }}
+
+      - name: Run the assembler unit tests
+        run: node tests/windows/assemble.test.mjs
+
+      - name: Assemble the Windows package
+        run: node apps/windows/assemble.mjs --output dist/windows
+
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $failed = $false
+          $files = Get-ChildItem -Path apps/windows, tests/windows -Recurse -File |
+            Where-Object Extension -in '.ps1', '.psm1'
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Host "::error file=$($file.FullName)::$($_.Message)" }
+            }
+          }
+          if ($failed) { exit 1 }
+
+      # windows-latest normally ships Pester 5. Install only when it is absent
+      # or too old, so the job does not depend on a gallery outage.
+      - name: Install Pester
+        shell: pwsh
+        run: |
+          $pester = Get-Module -ListAvailable Pester |
+            Where-Object Version -ge '5.0' |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+          if (-not $pester) {
+            Install-Module Pester -Force -SkipPublisherCheck -Scope CurrentUser
+          }
+
+      - name: Run the PowerShell test suite
+        shell: pwsh
+        run: ./tests/windows/run-pester.ps1 -PackageDir dist/windows
+
+      - name: Build the zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/windows/* -DestinationPath dist/airbridge-windows-x64.zip -Force
+
+      # Smoke-test the zip, not the staging directory: the artifact the user
+      # downloads is the thing that must run.
+      - name: Smoke-test the packaged engines
+        shell: pwsh
+        run: |
+          Expand-Archive -Path dist/airbridge-windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/airbridge-smoke" -Force
+          ./tests/windows/smoke.ps1 -PackageDir "$env:RUNNER_TEMP/airbridge-smoke"
+
+      - name: Upload the Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: airbridge-windows-x64
+          path: dist/airbridge-windows-x64.zip
+          if-no-files-found: error
