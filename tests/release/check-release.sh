@@ -619,7 +619,7 @@ if [ -f "$local_script" ]; then
 	elif grep -q 'CONFIG_PACKAGE_luci-i18n-airconnect-manager-zh-cn=m' \
 		"$local_script" &&
 		grep -q 'CONFIG_PACKAGE_luci-i18n-airconnect-manager-zh-cn=m' \
-		.github/workflows/release.yml; then
+			.github/workflows/release.yml; then
 		ok 'neither build invokes the translation package directly'
 	else
 		no 'neither build invokes the translation package directly' \
