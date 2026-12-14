@@ -151,6 +151,32 @@ else
 	unset UCODE_LIB 2>/dev/null || true
 fi
 
+# --- frontend dependencies --------------------------------------------------
+
+# tests/luci/core-logic.mjs imports the manager frontend, which imports npm
+# packages (clsx, tailwind-merge, ...). CI installs them in its own step, but a
+# local run without node_modules would otherwise die with ERR_MODULE_NOT_FOUND
+# only after most of the other suites have already run. Check up front instead.
+# FRONTEND_DIR is overridable so the check itself can be exercised against a
+# tree without node_modules.
+frontend_dir="${FRONTEND_DIR:-${root}/packages/luci-app-airconnect-manager/frontend}"
+
+no_node_modules() {
+	cat >&2 <<EOF
+run-tests: no node_modules in ${frontend_dir}.
+
+tests/luci/core-logic.mjs imports the manager frontend, which imports npm
+packages (clsx, tailwind-merge, ...). Install them first:
+
+  npm ci --prefix packages/luci-app-airconnect-manager/frontend
+
+Then re-run the suites.
+EOF
+	exit 1
+}
+
+[ -d "${frontend_dir}/node_modules" ] || no_node_modules
+
 # --- discovery --------------------------------------------------------------
 
 workdir=$(mktemp -d "${TMPDIR:-/tmp}/airconnect-tests.XXXXXX") || exit 2
