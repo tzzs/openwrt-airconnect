@@ -318,8 +318,8 @@ pkg_version=$(python3 -c "
 import json
 print(json.load(open('package.json'))['version'])
 " 2>/dev/null || echo '')
-mgr_version=$(sed -n 's/^PKG_VERSION:=//p' packages/airconnect-manager/Makefile | tr -d ' \t' | head -1)
-luci_version=$(sed -n 's/^PKG_VERSION:=//p' packages/luci-app-airconnect-manager/Makefile | tr -d ' \t' | head -1)
+mgr_version=$(sed -n 's/^PKG_VERSION:=\([^ \t]*\).*/\1/p' packages/airconnect-manager/Makefile | head -1)
+luci_version=$(sed -n 's/^PKG_VERSION:=\([^ \t]*\).*/\1/p' packages/luci-app-airconnect-manager/Makefile | head -1)
 
 if [ "$manifest_version" = "$pkg_version" ] && [ -n "$manifest_version" ]; then
 	ok 'manifest and package.json agree on $manifest_version'
@@ -343,6 +343,19 @@ else
 	no 'manager PKG_VERSION matches the repo version' \
 		"makefile=${mgr_version} package.json=${pkg_version}"
 fi
+
+# The generic updater only rewrites a version on a line that carries an
+# x-release-please marker. Without the marker the Makefile keeps its old
+# version and the released package is out of step with package.json, which is
+# exactly what happened before this check existed.
+for makefile in packages/airconnect-manager/Makefile packages/luci-app-airconnect-manager/Makefile; do
+	if grep -q '^PKG_VERSION:=.*x-release-please-version' "$makefile"; then
+		ok "$makefile carries the x-release-please-version marker"
+	else
+		no "$makefile carries the x-release-please-version marker" \
+			'release-please would not bump this version'
+	fi
+done
 
 # airconnect-engine tracks upstream, not the repo. It must NOT be swept along by
 # a repo version bump.

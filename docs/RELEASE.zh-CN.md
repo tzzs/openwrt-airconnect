@@ -58,6 +58,10 @@ scope 只是给人看的，不影响版本号。当前使用的 scope：`manager
 
 `.release-please-manifest.json` 记录"上次发到哪一版"，release-please 靠它算下一个版本号，**不要手改**。
 
+两个 Makefile 的 `PKG_VERSION` 行必须带 `x-release-please-version` 标记。release-please 的 generic 更新器只改写**带标记的行**；没有标记时它会跳过整个文件，release PR 就会只提升 `package.json`，两个包仍然带着旧版本号发出去。`tests/release/check-release.sh` 会检查这个标记。
+
+包安装后的 `/usr/share/airconnect-manager/VERSION` 不在源码树里，而是在安装时由 `PKG_VERSION` 生成，因此状态回复里的版本号不会和包版本脱节。
+
 `airconnect-engine` 的 `PKG_VERSION` **不**跟随仓库版本：它固定是上游 AirConnect 的版本（当前 `1.12.4`），只有上游出新版时才改。它的 `PKG_RELEASE` 在重新打包同一上游版本时 +1。
 
 ---

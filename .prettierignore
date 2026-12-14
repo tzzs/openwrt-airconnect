@@ -15,3 +15,6 @@ packages/luci-app-airconnect-manager/po/templates/airconnect-manager.pot
 # Lockfiles are machine-generated
 package-lock.json
 packages/luci-app-airconnect-manager/frontend/package-lock.json
+
+# Local agent worktrees are not part of the repository
+.agents/
