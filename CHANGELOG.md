@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.6](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.5...v0.2.6) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** unpack the packages instead of asking for their manifest ([fa59b3b](https://github.com/tzzs/openwrt-airconnect/commit/fa59b3ba8f221c019d9ed935ba69873d2337a654))
+* **build:** unpack the packages instead of asking for their manifest ([d2cd937](https://github.com/tzzs/openwrt-airconnect/commit/d2cd9375608fb51fb8c3119fb386154433323466))
+
 ## [0.2.5](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.4...v0.2.5) (2026-12-14)
 
 
