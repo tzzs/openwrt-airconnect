@@ -225,7 +225,9 @@ jobs:
           set -eu
           mkdir -p ~/sdk/dl
           curl -fsSL --retry 3 --retry-delay 2 -o ~/sdk/dl/AirConnect-1.12.4.zip "$AIRCONNECT_URL"
-          echo "$AIRCONNECT_SHA256  ~/sdk/dl/AirConnect-1.12.4.zip" | sha256sum -c -
+          # $HOME, not ~: the tilde is not expanded inside the quoted string
+          # sha256sum reads, so it would look for a literal "~" directory.
+          echo "$AIRCONNECT_SHA256  $HOME/sdk/dl/AirConnect-1.12.4.zip" | sha256sum -c -
 
       - name: Configure
         run: |
