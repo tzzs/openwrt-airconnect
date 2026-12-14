@@ -354,6 +354,25 @@ if grep -Fqx '  TITLE:=AirBridge · 隔空音箱' "${makefile}" &&
 else
 	no 'both package indexes use the English-first product title' 'wrong title'
 fi
+
+# luci.mk already calls BuildPackage for the main package and for the
+# generated translation packages. A second call in the package's own Makefile
+# overrides those recipes, the build log fills with "overriding recipe for
+# target" warnings, and the translation package is never registered, so
+# `make package/luci-i18n-<name>/compile` fails with "No rule to make target".
+luci_makefile="${root}/packages/luci-app-airconnect-manager/Makefile"
+if grep -qE '\$\(eval[[:space:]]+\$\(call[[:space:]]+BuildPackage' "${luci_makefile}"; then
+	no 'the LuCI recipe does not call BuildPackage itself' \
+		'luci.mk calls it for the main package and the translation packages'
+else
+	ok 'the LuCI recipe does not call BuildPackage itself'
+fi
+if grep -q 'include ../../feeds/luci/luci.mk' "${luci_makefile}"; then
+	ok 'the LuCI recipe includes the luci feed relative to the package'
+else
+	no 'the LuCI recipe includes the luci feed relative to the package' \
+		'$(TOPDIR) does not resolve while the SDK scans the package'
+fi
 if grep -Eq '^[[:space:]]*DEPENDS:=@\(aarch64\|\|x86_64\)' "${makefile}"; then
 	ok 'recipe keeps the engine architecture restriction'
 else

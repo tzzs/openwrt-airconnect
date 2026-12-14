@@ -28,11 +28,10 @@ PKG_LICENSE:=MIT
 # do too, and it works both during the scan and during a real build.
 include ../../feeds/luci/luci.mk
 
-# The SDK's package scanner (include/scan.mk) discovers packages by grepping each
-# Makefile for `call BuildPackage`. luci.mk supplies that macro's definition but
-# not the call, so without this line the scanner never sees this package, it is
-# absent from tmp/.packageinfo and tmp/.config-package.in, and `make defconfig`
-# silently drops CONFIG_PACKAGE_luci-app-airconnect-manager -- the build then
-# reports "no APK produced" with no useful error. The in-feed packages such as
-# luci-app-acl all end with this same line, so it is the expected convention.
-$(eval $(call BuildPackage,luci-app-airconnect-manager))
+# Do not call BuildPackage here. luci.mk already calls it for every package in
+# LUCI_BUILD_PACKAGES, which is the main package and the generated translation
+# packages. A second call redefines the install recipes that luci.mk set up,
+# the build log fills with "overriding recipe for target" warnings, and the
+# translation packages are never registered -- `make package/luci-i18n-<name>/compile`
+# then fails with "No rule to make target". The in-feed packages end with a
+# comment instead of a second call for exactly this reason.
