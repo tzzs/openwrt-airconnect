@@ -257,7 +257,6 @@ EOF
 		files/usr/share/airconnect-manager/playback.uc \
 		files/usr/share/airconnect-manager/state.uc \
 		files/usr/share/airconnect-manager/files.uc \
-		files/usr/share/airconnect-manager/VERSION \
 		files/usr/share/airconnect-manager/runtime.uc \
 		files/usr/share/rpcd/ucode/airconnect-manager; do
 		if printf '%s\n' "${install_block}" | grep -q "${payload}"; then
@@ -301,26 +300,33 @@ if grep -qF '$(INSTALL_DIR) $(1)/usr/share/rpcd/ucode' "${makefile}"; then
 else
 	no 'recipe creates the rpcd plugin directory' 'missing /usr/share/rpcd/ucode'
 fi
-if [ -f "${pkg}/files/usr/share/airconnect-manager/VERSION" ] &&
-	printf '0.1.0\n' | cmp -s - "${pkg}/files/usr/share/airconnect-manager/VERSION"; then
-	ok 'VERSION contains 0.1.0'
+# VERSION is what the status reply reports, so it must come from PKG_VERSION at
+# install time; a file checked into the tree drifts from the package version as
+# soon as release-please bumps it.
+if [ ! -e "${pkg}/files/usr/share/airconnect-manager/VERSION" ]; then
+	ok 'VERSION is not kept in the source tree'
 else
-	no 'VERSION contains 0.1.0' 'the status reply reads this file'
+	no 'VERSION is not kept in the source tree' 'it would drift from PKG_VERSION'
 fi
-if grep -qF '$(INSTALL_DATA) ./files/usr/share/airconnect-manager/VERSION' "${makefile}"; then
-	ok 'recipe installs VERSION'
+if grep -qF "printf '%s\\n' '\$(PKG_VERSION)' > \$(1)/usr/share/airconnect-manager/VERSION" "${makefile}"; then
+	ok 'recipe generates VERSION from PKG_VERSION'
 else
-	no 'recipe installs VERSION' 'status would report the version as unknown'
+	no 'recipe generates VERSION from PKG_VERSION' 'the status reply would report a stale version'
 fi
 
 # --- recipe shape -----------------------------------------------------------
 section 'recipe'
+repo_version=$(python3 -c "
+import json
+print(json.load(open('${root}/package.json'))['version'])
+" 2>/dev/null || echo '')
+recipe_version=$(sed -n 's/^PKG_VERSION:=\([^ \t]*\).*/\1/p' "${makefile}" | head -1)
 if grep -qx 'PKG_NAME:=airconnect-manager' "${makefile}" &&
-	grep -qx 'PKG_VERSION:=0.1.0' "${makefile}" &&
+	[ "${recipe_version}" = "${repo_version}" ] &&
 	grep -qx 'PKG_RELEASE:=1' "${makefile}"; then
-	ok 'recipe pins name, PKG_VERSION 0.1.0 and PKG_RELEASE 1'
+	ok "recipe pins name, PKG_VERSION ${repo_version} and PKG_RELEASE 1"
 else
-	no 'recipe pins name, PKG_VERSION 0.1.0 and PKG_RELEASE 1' 'wrong or missing version fields'
+	no "recipe pins name, PKG_VERSION ${repo_version} and PKG_RELEASE 1" 'wrong or missing version fields'
 fi
 if grep -qx 'PKG_LICENSE:=MIT' "${makefile}"; then
 	ok 'recipe declares PKG_LICENSE MIT'

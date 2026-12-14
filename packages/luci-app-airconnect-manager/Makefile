@@ -3,7 +3,9 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=luci-app-airconnect-manager
 # Bumped by release-please together with airconnect-manager's PKG_VERSION; the
 # two must agree because the LuCI package DEPENDS on the backend package.
-PKG_VERSION:=0.1.0
+# The x-release-please-version marker is what lets release-please bump this
+# line; without it the generic updater skips the file.
+PKG_VERSION:=0.1.0 # x-release-please-version
 PKG_RELEASE:=1
 
 LUCI_TITLE:=AirBridge · 隔空音箱
