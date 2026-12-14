@@ -29,14 +29,17 @@ export default defineConfig({
     },
     rollupOptions: {
       output: {
-        // Vite emits the extracted stylesheet as style.css; LuCI links it
-        // by name, so pin the name here instead of guessing.
-        assetFileNames: (asset) => (asset.name === 'style.css' ? 'app.css' : '[name][extname]'),
+        // Vite 8 names the extracted stylesheet after the package instead of
+        // "style.css". The LuCI page links app.css by name, so pin the name
+        // here instead of guessing.
+        assetFileNames: (asset) =>
+          asset.names?.some((name) => name.endsWith('.css')) ? 'app.css' : '[name][extname]',
       },
     },
     // Safari 12 / older Android WebViews are common on routers' LAN clients.
     target: 'es2019',
-    minify: 'esbuild',
+    // Vite 8 dropped the bundled esbuild minifier; oxc is its replacement.
+    minify: 'oxc',
     sourcemap: false,
   },
   // No dev server: this is a library build consumed by the router's LuCI page.
