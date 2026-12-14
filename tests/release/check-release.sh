@@ -464,6 +464,17 @@ else
 	ok 'release.yml uses the SDK apk for manifest checks'
 fi
 
+# apk-tools 3.0.5's manifest opens the package database first and dies on a
+# bare runner ("Unable to read database"); the contents check must run
+# against an initialized throwaway root.
+if grep -q 'add --initdb' .github/workflows/release.yml &&
+	grep -q -- '--root' .github/workflows/release.yml; then
+	ok 'release.yml initializes an apk root for the manifest checks'
+else
+	no 'release.yml initializes an apk root for the manifest checks' \
+		'manifest would die opening a database that does not exist'
+fi
+
 # The manager package's three load-bearing files, asserted from the built APK.
 for path in etc/init.d/airconnect-manager \
 	usr/share/rpcd/ucode/airconnect-manager \

@@ -328,12 +328,19 @@ ls -la "$OUTPUT"/*.apk
 # A package that apk itself cannot read is not a package. apk-tools is present on
 # any Linux host that has an apk-based system, and on others it can be installed;
 # when it is missing the check is skipped rather than failing the build.
+# apk needs an initialized database root before manifest will read a package;
+# a host without /lib/apk/db otherwise dies with "Unable to read database".
+# An empty --initdb root satisfies it; manifest reads the .apk files, not the
+# root.
 if command -v apk >/dev/null 2>&1; then
 	log 'checking the package contents'
+	apk_root=$(mktemp -d)
+	apk --root "$apk_root" add --initdb >/dev/null
 	for apk in "$OUTPUT"/*.apk; do
-		apk manifest --allow-untrusted "$apk" >/dev/null ||
+		apk --root "$apk_root" manifest --allow-untrusted "$apk" >/dev/null ||
 			die "$(basename "$apk") cannot be read by apk"
 	done
+	rm -rf "$apk_root"
 	echo "all packages are readable by apk"
 else
 	echo "apk not installed; skipping the readability check"

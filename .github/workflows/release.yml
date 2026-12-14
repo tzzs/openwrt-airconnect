@@ -326,20 +326,26 @@ jobs:
           set -eu
           cd "$GITHUB_WORKSPACE/dist"
           SDK_HOST=~/sdk/staging_dir/host/bin/apk
+          # apk-tools 3.0.5's manifest opens the package database before doing
+          # anything, and a bare runner has none ("Unable to read database";
+          # newer apk does not need one). An empty --initdb root satisfies it;
+          # manifest reads the .apk files, not the root.
+          APK_ROOT=$(mktemp -d)
+          "$SDK_HOST" --root "$APK_ROOT" add --initdb >/dev/null
           for apk in airconnect-engine-*.apk; do
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/airupnp' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/airupnp' || {
               echo "airupnp missing from $apk"; exit 1; }
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/aircast' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/aircast' || {
               echo "aircast missing from $apk"; exit 1; }
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'usr/share/airconnect/THIRD-PARTY-NOTICES' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/airconnect/THIRD-PARTY-NOTICES' || {
               echo "licence notices missing from $apk"; exit 1; }
           done
           for apk in airconnect-manager-*.apk; do
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'etc/init.d/airconnect-manager' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'etc/init.d/airconnect-manager' || {
               echo "init script missing from $apk"; exit 1; }
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'usr/share/rpcd/ucode/airconnect-manager' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/rpcd/ucode/airconnect-manager' || {
               echo "rpcd plugin missing from $apk"; exit 1; }
-            "$SDK_HOST" manifest --allow-untrusted "$apk" | grep -q 'etc/config/airconnect-manager' || {
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'etc/config/airconnect-manager' || {
               echo "conffile missing from $apk"; exit 1; }
           done
 
