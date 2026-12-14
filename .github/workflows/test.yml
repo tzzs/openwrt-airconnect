@@ -3,7 +3,7 @@
 # This workflow only proves what a Linux host can prove: the ucode modules, the
 # packaged shell scripts and the LuCI view's validation rules. It does NOT build
 # OpenWrt packages, does NOT download the 95 MB AirConnect release archive and
-# does NOT talk to a router. See docs/TESTING.zh-CN.md for what is still a
+# does NOT talk to a router. See docs/RELEASE.zh-CN.md for what is still a
 # manual gate.
 name: Host tests
 
