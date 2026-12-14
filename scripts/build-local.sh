@@ -331,11 +331,13 @@ ls -la "$OUTPUT"/*.apk
 # apk needs an initialized database root before manifest will read a package;
 # a host without /lib/apk/db otherwise dies with "Unable to read database".
 # An empty --initdb root satisfies it; manifest reads the .apk files, not the
-# root.
+# root. --usermode is required when the build does not run as root: apk
+# refuses to create the database otherwise ("Use --usermode to allow creating
+# database as non-root").
 if command -v apk >/dev/null 2>&1; then
 	log 'checking the package contents'
 	apk_root=$(mktemp -d)
-	apk --root "$apk_root" add --initdb >/dev/null
+	apk --root "$apk_root" add --initdb --usermode >/dev/null
 	for apk in "$OUTPUT"/*.apk; do
 		apk --root "$apk_root" manifest --allow-untrusted "$apk" >/dev/null ||
 			die "$(basename "$apk") cannot be read by apk"

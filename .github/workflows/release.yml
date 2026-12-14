@@ -329,9 +329,12 @@ jobs:
           # apk-tools 3.0.5's manifest opens the package database before doing
           # anything, and a bare runner has none ("Unable to read database";
           # newer apk does not need one). An empty --initdb root satisfies it;
-          # manifest reads the .apk files, not the root.
+          # manifest reads the .apk files, not the root. --usermode is needed
+          # because the runner is not root: without it apk refuses to create
+          # the database ("Use --usermode to allow creating database as
+          # non-root") and exits with status 99.
           APK_ROOT=$(mktemp -d)
-          "$SDK_HOST" --root "$APK_ROOT" add --initdb >/dev/null
+          "$SDK_HOST" --root "$APK_ROOT" add --initdb --usermode >/dev/null
           for apk in airconnect-engine-*.apk; do
             "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/airupnp' || {
               echo "airupnp missing from $apk"; exit 1; }
@@ -347,6 +350,20 @@ jobs:
               echo "rpcd plugin missing from $apk"; exit 1; }
             "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'etc/config/airconnect-manager' || {
               echo "conffile missing from $apk"; exit 1; }
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/airconnect-manager/VERSION' || {
+              echo "version file missing from $apk"; exit 1; }
+          done
+          for apk in luci-app-airconnect-manager-*.apk; do
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/luci/menu.d/luci-app-airconnect-manager.json' || {
+              echo "menu entry missing from $apk"; exit 1; }
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/rpcd/acl.d/luci-app-airconnect-manager.json' || {
+              echo "permission file missing from $apk"; exit 1; }
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'www/luci-static/resources/airbridge/app.js' || {
+              echo "page bundle missing from $apk"; exit 1; }
+          done
+          for apk in luci-i18n-airconnect-manager-zh-cn-*.apk; do
+            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'i18n/airconnect-manager.zh-cn.lmo' || {
+              echo "translation catalogue missing from $apk"; exit 1; }
           done
 
       - name: Upload the release packages artifact

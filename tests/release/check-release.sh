@@ -466,7 +466,8 @@ fi
 
 # apk-tools 3.0.5's manifest opens the package database first and dies on a
 # bare runner ("Unable to read database"); the contents check must run
-# against an initialized throwaway root.
+# against an initialized throwaway root. The runner is not root, so the
+# database also needs --usermode or apk refuses to create it.
 if grep -q 'add --initdb' .github/workflows/release.yml &&
 	grep -q -- '--root' .github/workflows/release.yml; then
 	ok 'release.yml initializes an apk root for the manifest checks'
@@ -474,15 +475,40 @@ else
 	no 'release.yml initializes an apk root for the manifest checks' \
 		'manifest would die opening a database that does not exist'
 fi
+if grep -q 'add --initdb --usermode' .github/workflows/release.yml; then
+	ok 'release.yml creates the apk database in usermode'
+else
+	no 'release.yml creates the apk database in usermode' \
+		'apk refuses to create a database as a non-root user'
+fi
+if grep -q 'add --initdb --usermode' scripts/build-local.sh; then
+	ok 'the local build script creates the apk database in usermode'
+else
+	no 'the local build script creates the apk database in usermode' \
+		'apk refuses to create a database as a non-root user'
+fi
 
 # The manager package's three load-bearing files, asserted from the built APK.
 for path in etc/init.d/airconnect-manager \
 	usr/share/rpcd/ucode/airconnect-manager \
-	etc/config/airconnect-manager; do
+	etc/config/airconnect-manager \
+	usr/share/airconnect-manager/VERSION; do
 	if grep -q "$path" .github/workflows/release.yml; then
 		ok "release.yml asserts $path is in the manager APK"
 	else
 		no "release.yml asserts $path is in the manager APK" 'not checked'
+	fi
+done
+
+# The LuCI package carries the menu entry, the permission file and the
+# bundle the page loads.
+for path in usr/share/luci/menu.d/luci-app-airconnect-manager.json \
+	usr/share/rpcd/acl.d/luci-app-airconnect-manager.json \
+	www/luci-static/resources/airbridge/app.js; do
+	if grep -q "$path" .github/workflows/release.yml; then
+		ok "release.yml asserts $path is in the LuCI APK"
+	else
+		no "release.yml asserts $path is in the LuCI APK" 'not checked'
 	fi
 done
 
