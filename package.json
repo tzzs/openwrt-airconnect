@@ -1,6 +1,6 @@
 {
   "name": "openwrt-airconnect",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Independent OpenWrt / iStoreOS adapter for philippe44/AirConnect",
   "license": "MIT",

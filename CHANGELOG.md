@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.1...v0.2.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** expand HOME in the engine archive checksum ([1dc84f7](https://github.com/tzzs/openwrt-airconnect/commit/1dc84f735f749dc7d2795807cb22ec50ba420039))
+* **build:** expand HOME in the engine archive checksum ([dfc42e8](https://github.com/tzzs/openwrt-airconnect/commit/dfc42e8981bdd37dfe03d2913b2fb2cd83ca3fd2))
+
 ## [0.2.1](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.0...v0.2.1) (2026-12-14)
 
 
