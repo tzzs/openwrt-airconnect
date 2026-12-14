@@ -77,6 +77,8 @@ scope 只是给人看的，不影响版本号。当前使用的 scope：`manager
 已确认的参考设备：**EasePi R1**（RK3588 / ARMv8 / 4 GB / 5 网口），iStoreOS 25.12.5。
 它属于 armsr-armv8 目标，是本仓库目前唯一做过真机验证的架构。
 
+SDK 的**下载目录**和**目标名**不是一回事：上游把 ARM SDK 放在 `targets/armsr/armv8/` 下，而压缩包名仍是 `openwrt-sdk-<版本>-armsr-armv8_...`。工作流用矩阵项 `sdk_target` 表示下载目录，`target` 表示架构名；`scripts/build-local.sh` 里对应的是 `SDK_TARGET`。用目标名拼路径会得到 404，只在真正发版时才暴露。
+
 ### 尚未启用
 
 | 目标 | 原因 |
