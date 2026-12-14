@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.5](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.4...v0.2.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** give apk manifest an initialized root to read ([525ff09](https://github.com/tzzs/openwrt-airconnect/commit/525ff094bc2152e088ed0549fcb156abeb2131f0))
+* **build:** give apk manifest an initialized root to read ([36794f1](https://github.com/tzzs/openwrt-airconnect/commit/36794f1dd9c79d33cb7f3c9cdcfecc0dbfec51bb))
+
 ## [0.2.4](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.3...v0.2.4) (2026-12-14)
 
 
