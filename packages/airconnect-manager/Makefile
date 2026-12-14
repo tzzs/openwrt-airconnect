@@ -7,7 +7,7 @@ PKG_NAME:=airconnect-manager
 # The x-release-please-version marker is what makes release-please bump this
 # line. Without it the generic updater skips the file and the released package
 # keeps the previous version.
-PKG_VERSION:=0.1.0 # x-release-please-version
+PKG_VERSION:=0.2.0 # x-release-please-version
 PKG_RELEASE:=1
 
 # Adapter only: nothing is downloaded, ./files is the whole payload.
