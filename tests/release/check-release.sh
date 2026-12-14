@@ -457,22 +457,29 @@ fi
 # Package inspection must use the SDK's apk-tools 3 binary. GitHub-hosted runners
 # do not guarantee a system apk binary, and the SDK binary understands OpenWrt's
 # APK v3 metadata.
-if grep -q 'apk manifest' .github/workflows/release.yml &&
+if grep -q 'extract --allow-untrusted' .github/workflows/release.yml &&
 	grep -q 'SDK_HOST.*staging_dir/host/bin/apk' .github/workflows/release.yml; then
-	no 'release.yml uses the SDK apk for manifest checks' 'package checks call a bare apk command'
+	ok 'release.yml uses the SDK apk to unpack the packages'
 else
-	ok 'release.yml uses the SDK apk for manifest checks'
+	no 'release.yml uses the SDK apk to unpack the packages' 'package checks call a bare apk command'
 fi
 
-# apk-tools 3.0.5's manifest opens the package database first and dies on a
-# bare runner ("Unable to read database"); the contents check must run
-# against an initialized throwaway root.
-if grep -q 'add --initdb' .github/workflows/release.yml &&
-	grep -q -- '--root' .github/workflows/release.yml; then
-	ok 'release.yml initializes an apk root for the manifest checks'
+# `apk manifest` reads the installed database, which does not exist on a build
+# host, so it fails with "Unable to read database" before it looks at the
+# package. The check must unpack the APK instead. The match looks for the
+# command, not the prose that explains why it is wrong.
+manifest_call='^[[:space:]]*(\$\{?SDK_HOST\}?"?[[:space:]]+)?apk manifest'
+if grep -qE "$manifest_call" .github/workflows/release.yml; then
+	no 'release.yml does not use the database-backed manifest command' \
+		'manifest needs an installed database the runner does not have'
 else
-	no 'release.yml initializes an apk root for the manifest checks' \
-		'manifest would die opening a database that does not exist'
+	ok 'release.yml does not use the database-backed manifest command'
+fi
+if grep -qE "$manifest_call" scripts/build-local.sh; then
+	no 'the local build script does not use the manifest command' \
+		'manifest needs an installed database the build host does not have'
+else
+	ok 'the local build script does not use the manifest command'
 fi
 
 # The manager package's three load-bearing files, asserted from the built APK.

@@ -322,31 +322,53 @@ jobs:
         # The recipe's install rules are asserted by tests/engine/check-recipe.sh
         # on the host; this is the runtime check that the APK actually contains
         # what the recipe claims.
+        #
+        # `apk extract`, not `apk manifest`: manifest reads the installed
+        # database, which does not exist on the runner, so it fails with
+        # "Unable to read database" before it looks at the package. Extract
+        # unpacks the APK and the check is a plain file test.
+        # --allow-untrusted is load-bearing: the SDK builds unsigned packages
+        # and a non-root extract refuses them without it.
         run: |
           set -eu
           cd "$GITHUB_WORKSPACE/dist"
-          SDK_HOST=~/sdk/staging_dir/host/bin/apk
-          # apk-tools 3.0.5's manifest opens the package database before doing
-          # anything, and a bare runner has none ("Unable to read database";
-          # newer apk does not need one). An empty --initdb root satisfies it;
-          # manifest reads the .apk files, not the root.
-          APK_ROOT=$(mktemp -d)
-          "$SDK_HOST" --root "$APK_ROOT" add --initdb >/dev/null
+          SDK_HOST="$HOME/sdk/staging_dir/host/bin/apk"
+          unpack() {
+            rm -rf "$GITHUB_WORKSPACE/unpacked"
+            mkdir -p "$GITHUB_WORKSPACE/unpacked"
+            "$SDK_HOST" extract --allow-untrusted --no-chown --destination "$GITHUB_WORKSPACE/unpacked" "$1" >/dev/null
+          }
           for apk in airconnect-engine-*.apk; do
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/airupnp' || {
-              echo "airupnp missing from $apk"; exit 1; }
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/libexec/airconnect/aircast' || {
-              echo "aircast missing from $apk"; exit 1; }
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/airconnect/THIRD-PARTY-NOTICES' || {
-              echo "licence notices missing from $apk"; exit 1; }
+            unpack "$apk"
+            for path in \
+              usr/libexec/airconnect/airupnp \
+              usr/libexec/airconnect/aircast \
+              usr/share/airconnect/THIRD-PARTY-NOTICES; do
+              test -e "$GITHUB_WORKSPACE/unpacked/$path" || {
+                echo "$path missing from $apk"; exit 1; }
+            done
           done
           for apk in airconnect-manager-*.apk; do
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'etc/init.d/airconnect-manager' || {
-              echo "init script missing from $apk"; exit 1; }
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'usr/share/rpcd/ucode/airconnect-manager' || {
-              echo "rpcd plugin missing from $apk"; exit 1; }
-            "$SDK_HOST" --root "$APK_ROOT" manifest --allow-untrusted "$apk" | grep -q 'etc/config/airconnect-manager' || {
-              echo "conffile missing from $apk"; exit 1; }
+            unpack "$apk"
+            for path in \
+              etc/init.d/airconnect-manager \
+              etc/config/airconnect-manager \
+              usr/share/rpcd/ucode/airconnect-manager \
+              usr/share/airconnect-manager/VERSION; do
+              test -e "$GITHUB_WORKSPACE/unpacked/$path" || {
+                echo "$path missing from $apk"; exit 1; }
+            done
+          done
+          for apk in luci-app-airconnect-manager-*.apk; do
+            unpack "$apk"
+            for path in \
+              usr/share/luci/menu.d/luci-app-airconnect-manager.json \
+              usr/share/rpcd/acl.d/luci-app-airconnect-manager.json \
+              www/luci-static/resources/airbridge/app.js \
+              www/luci-static/resources/airbridge/app.css; do
+              test -e "$GITHUB_WORKSPACE/unpacked/$path" || {
+                echo "$path missing from $apk"; exit 1; }
+            done
           done
 
       - name: Upload the release packages artifact
