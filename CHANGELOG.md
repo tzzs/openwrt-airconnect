@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.7](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.6...v0.2.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **build:** name the repository for the release upload ([09673c6](https://github.com/tzzs/openwrt-airconnect/commit/09673c6c34dc61b1d5bc0c1db6c4796e58ea3b30))
+* **build:** name the repository for the release upload ([6bb7a38](https://github.com/tzzs/openwrt-airconnect/commit/6bb7a3804a3de1b32c7a2391cf4a13d487d43cb6))
+
 ## [0.2.6](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.5...v0.2.6) (2026-12-14)
 
 
