@@ -237,7 +237,7 @@ jobs:
           # libopenssl's afalg and devcrypto engines make libopenssl depend on
           # kernel/linux/compile; with the SDK's CONFIG_ALL_KMODS=y that builds
           # every kernel module for the target and is what OOM'd the earlier
-          # build (docs/VERIFICATION.zh-CN.md). Nothing here uses either engine.
+          # build. Nothing here uses either engine.
           for symbol in CONFIG_PACKAGE_libopenssl-afalg CONFIG_PACKAGE_libopenssl-devcrypto; do
             if grep -q "^${symbol}=" .config; then
               sed "s|^${symbol}=.*|# ${symbol} is not set|" .config > .config.tmp
