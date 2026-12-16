@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // mDNS observation of the AirPlay advertisement AirConnect itself publishes.
 //
-// discovery.uc finds DLNA/Chromecast speakers on the LAN. This module is its
+// discovery.uc finds DLNA speakers on the LAN. This module is its
 // counterpart: it reads the _raop._tcp service the AirConnect engines register
 // for those speakers, which is the only part of "is it broadcasting?" that the
 // upstream surface actually exposes.
@@ -27,7 +27,7 @@
 // MAC bytes 2..5, which this manager cannot derive, so the per-device state is
 // reported as unknown rather than guessed.
 //
-// Everything here is bounded: one packet, one query, a short deadline, a record
+// Everything here is bounded: bounded packets, one query, a short deadline, a record
 // cap and a pointer-loop guard. Every failure mode returns unknown.
 // Why `const f = function() {}` plus `export { }` instead of `export function f`
 // ---------------------------------------------------------------------------
@@ -345,7 +345,7 @@ const engineStates = function(scanResult) {
 // null means unknown and is returned whenever the answer would be a guess -
 // the scan did not complete, the interface makes the prefix ambiguous, the
 // device has no UDN, or two different instances claim the same prefix.
-const deviceState = function(scanResult, interfaceName, udn) {
+const deviceState = function(scanResult, interfaceName, udn, engine) {
 	if (type(scanResult) != 'object' || scanResult == null || scanResult.complete !== true)
 		return null;
 	if (!prefixIsDerivable(interfaceName))
@@ -361,8 +361,12 @@ const deviceState = function(scanResult, interfaceName, udn) {
 		let prefix = instancePrefix(instance.name);
 		if (prefix == null)
 			continue;
-		if (prefix == prefixes.upnp || prefix == prefixes.cast)
-			push(hits, instance.name);
+		if (engine == 'upnp' || engine == 'cast') {
+			if (prefix != prefixes[engine]) continue;
+			if (instance.model && instance.model != 'air' + engine) return null;
+		}
+		else if (prefix != prefixes.upnp && prefix != prefixes.cast) continue;
+		push(hits, instance.name);
 	}
 	// A scan that completed with no match is a measured negative.
 	if (length(hits) == 0)
@@ -375,11 +379,29 @@ const deviceState = function(scanResult, interfaceName, udn) {
 	return length(keys(distinct)) == 1 ? true : null;
 };
 
-// One bounded mDNS query. The socket is non-blocking, the deadline is short, and
-// the loop stops at the first acceptable reply. Returns
-//   { complete: true,  instances: [...] }   when a reply was parsed, or
-//   { complete: false, reason: "..." }      for every other outcome.
-// The caller must treat complete:false as unknown, never as "not broadcasting".
+// Collect replies until the shared deadline. An incomplete bounded
+// observation cannot prove that an absent device stopped broadcasting.
+const mergeReplies = function(replies) {
+	let unique = {}, heard = false;
+	for (let reply in replies) {
+		let parsed = parseResponse(reply);
+		if (parsed == null) continue;
+		heard = true;
+		for (let instance in parsed.instances) {
+			let key = lower(instance.name);
+			let prior = unique[key];
+			if (prior && prior.model && instance.model && prior.model != instance.model)
+				return { complete: false, reason: 'inconsistent replies' };
+			if (!prior || instance.model) unique[key] = instance;
+		}
+	}
+	if (!heard) return { complete: false, reason: length(replies) ? 'unparsable reply' : 'no reply' };
+	let instances = values(unique);
+	if (length(instances) > RECORD_LIMIT || length(sprintf('%J', instances)) > 15000)
+		return { complete: false, reason: 'observation limit' };
+	return { complete: true, instances };
+};
+
 const scan = function(address, interfaceName) {
 	if (type(address) != 'string' || !match(address, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/))
 		die('Broadcast scan requires a valid IPv4 address');
@@ -410,8 +432,8 @@ const scan = function(address, interfaceName) {
 		sock.close();
 		die('Unable to send the mDNS query');
 	}
-	let raw = null;
-	while (now() < deadline) {
+	let replies = [], count = 0;
+	while (now() < deadline && count < 32) {
 		let events = socket.poll(max(1, int((deadline - now()) * 1000)), sock);
 		if (events == null) {
 			sock.close();
@@ -423,19 +445,15 @@ const scan = function(address, interfaceName) {
 		let reply = sock.recv(PACKET_LIMIT + 1, socket.MSG_DONTWAIT, peer);
 		if (reply == null)
 			continue;
+		count++;
 		// An oversize packet is dropped before parsing; it cannot flip a state.
 		if (length(reply) > PACKET_LIMIT)
 			continue;
-		raw = reply;
-		break;
+		push(replies, reply);
 	}
 	sock.close();
-	if (raw == null)
-		return { complete: false, reason: 'no reply' };
-	let parsed = parseResponse(raw);
-	if (parsed == null)
-		return { complete: false, reason: 'unparsable reply' };
-	return parsed;
+	if (count >= 32) return { complete: false, reason: 'packet limit' };
+	return mergeReplies(replies);
 };
 
-export { hash32, macPrefixes, parseResponse, instancePrefix, prefixIsDerivable, engineStates, deviceState, scan };
+export { hash32, macPrefixes, parseResponse, instancePrefix, prefixIsDerivable, engineStates, deviceState, mergeReplies, scan };

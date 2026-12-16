@@ -396,6 +396,16 @@ function observed(extra) {
 	return result;
 }
 
+test('device broadcasting is keyed by both UDN and engine', () => {
+	let status = buildStatus({
+		uciMain: { interface: 'br-lan' },
+		devices: [configured('upnp', 'uuid:same'), configured('cast', 'uuid:same')],
+		broadcast: observed(), now: 1700000100,
+		broadcastDevice: (observation, iface, udn, engine) => engine == 'upnp'
+	});
+	assert(status.devices[0].broadcasting === true && status.devices[1].broadcasting === false, 'wrong engine observation');
+});
+
 test('a running engine and a discovered speaker do not imply broadcasting', () => {
 	// The strongest temptation in this feature is to show "broadcasting" because
 	// procd says the engine runs. Without an observation the answer must be null.

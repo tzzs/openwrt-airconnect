@@ -255,7 +255,7 @@ const freshBroadcast = function(cached, now) {
 // `broadcastState` is the one injected decision function: it is broadcast.uc's
 // deviceState/engineStates, passed in so state.uc stays a pure module with no
 // mDNS or hash dependency, exactly the way the clock and the scan lock are
-// injected. It receives (observation, engine, udn) and returns true, false or
+// injected. It receives (observation, interface, udn, engine) and returns true, false or
 // null, and the reply carries that value through unchanged.
 const buildStatus = function(options) {
 	options = options ?? {};
@@ -284,10 +284,16 @@ const buildStatus = function(options) {
 	}
 	let devices = mergeConfigured(cached.devices, options.devices);
 	for (let device in devices) {
+		let stamp = device.playback_observed_at;
+		let age = (options.now ?? time()) - (stamp ?? 0);
+		if (stamp == null || age > 300 || age < -CACHE_FUTURE_SKEW) {
+			device.playback_state = null;
+			device.playback_observed_at = null;
+		}
 		// A device with no observation, no derivable key, or an ambiguous prefix
 		// stays null. false is only produced by a completed scan.
 		device.broadcasting = reduceDevice != null && observation != null && iface != null
-			? triState(reduceDevice(observation, iface, device.udn))
+			? triState(reduceDevice(observation, iface, device.udn, device.engine))
 			: null;
 	}
 	return {
