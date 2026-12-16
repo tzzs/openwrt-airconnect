@@ -322,7 +322,21 @@ test('a pidfile in the state directory also marks an engine as ours', () => {
 	fs.chmod(root + '/bin/ps', 0755);
 	assert(length(plugin().status.call({ args: {} }).conflicts) == 1, 'an unknown pid must look foreign');
 	writeFile(root + '/var/lib/airconnect-manager/airconnect-upnp.pid', '7000\n');
+	assert(length(plugin().status.call({ args: {} }).conflicts) == 1, 'a stale pid alone cannot establish ownership');
+	writeFile(root + '/proc/7000/cmdline', join(chr(0), ['/usr/libexec/airconnect/airupnp', '-Z', '-x',
+		'/var/etc/airconnect-manager/airupnp.xml', '']));
 	deepEqual(plugin().status.call({ args: {} }).conflicts, []);
+});
+
+test('a legacy or stale pidfile must not hide an external engine', () => {
+	let root = sandbox();
+	stub({});
+	writeFile(root + '/bin/ps', '#!/bin/sh\nprintf " 7001 root 1580 S /usr/bin/airupnp -Z\\n"\n');
+	fs.chmod(root + '/bin/ps', 0755);
+	for (let name in ['airconnect.pid', 'airconnect-old.pid', 'airconnect-airupnp.pid']) {
+		writeFile(root + '/var/run/' + name, '7001\n');
+		assert(length(plugin().status.call({ args: {} }).conflicts) == 1, 'ignored external process with ' + name);
+	}
 });
 
 test('a missing ps binary is not reported as a conflict', () => {
@@ -424,15 +438,25 @@ test('action reports failure when a stop leaves an engine running', () => {
 test('scan refuses when both engines are disabled', () => {
 	let root = sandbox();
 	stub({ main: { enabled: '1', airupnp: '0', aircast: '0' } });
-	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'UPnP discovery is disabled' });
+	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'No discovery engine is enabled' });
 	assert(fs.stat(root + '/var/lib/airconnect-manager/scan.lock') == null, 'a refused scan took the lock');
 });
 
-test('Cast-only settings do not initiate an SSDP scan', () => {
+test('Cast-only settings run a broadcast check without changing the SSDP cache', () => {
 	let root = sandbox();
 	stub({ main: { enabled: '1', airupnp: '0', aircast: '1' } });
-	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'UPnP discovery is disabled' });
-	assert(fs.stat(root + '/var/lib/airconnect-manager/scan.lock') == null, 'took scan lock');
+	// The sandbox has no executable at the worker path, but the RPC must try to start it.
+	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'Could not start the discovery worker' });
+	let cache = root + '/var/lib/airconnect-manager/devices.json';
+	writeFile(cache, '{"devices":[]}');
+	let command = 'AIRCONNECT_MANAGER_ROOT=' + shellQuote(root) + ' ' +
+		shellQuote(getenv('UCODE')) + ' -L ' + shellQuote(STUBS) + ' -L ' +
+		shellQuote(getenv('UCODE_LIB')) + ' ' + shellQuote(PLUGIN) + ' scan-worker 2>&1';
+	let proc = fs.popen(command, 'r');
+	let output = proc.read(65536) ?? '';
+	proc.close();
+	assert(fs.readfile(cache) == '{"devices":[]}', 'unexpected SSDP cache update: ' + output);
+	assert(fs.stat(root + '/var/lib/airconnect-manager/broadcast.json') != null, 'no broadcast check');
 });
 
 test('scan refuses an invalid interface token through config.uc', () => {

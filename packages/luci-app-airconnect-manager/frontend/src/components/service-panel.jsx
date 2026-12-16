@@ -125,7 +125,9 @@ export function ServiceDrawer({
                 {_('Stop')}
               </Button>
             </div>
-            {!enabled && <p>{_('Enable the service and an engine in Global settings first.')}</p>}
+            {status && !enabled && (
+              <p>{_('Enable the service and an engine in Global settings first.')}</p>
+            )}
             {conflicts.length ? (
               <Alert tone="warning">
                 <strong>{_('Another AirConnect instance was detected.')}</strong>

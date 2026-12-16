@@ -398,6 +398,21 @@ test('reply order, duplicates and a shared UDN cannot mix the engines', () => {
 	assert(!mergeReplies([]).complete && !mergeReplies(['bad']).complete, 'no evidence');
 });
 
+test('RAOP PTR and TXT evidence survives separate packets in either order', () => {
+	let instance = macPrefixes(CAPTURED_UDN).upnp + '@Living';
+	let ptr = header(0x8400, 0, 1, 0, 0) + ptrRecord(instance);
+	let txt = header(0x8400, 0, 1, 0, 0) + txtRecord(lc(instance), ['am=airupnp']);
+	for (let packets in [[ptr, txt], [txt, ptr, txt]]) {
+		let merged = mergeReplies(packets);
+		deepEqual(engineStates(merged), { upnp: true, cast: false });
+		assert(deviceState(merged, 'br-lan', CAPTURED_UDN, 'upnp') === true, 'device match');
+	}
+	assert(!mergeReplies([txt]).complete, 'a lone TXT record is not a completed observation');
+	assert(!mergeReplies([ptr]).complete, 'a missing TXT must not create a false negative');
+	let mismatch = header(0x8400, 0, 1, 0, 0) + txtRecord(instance, ['am=aircast']);
+	assert(!mergeReplies([ptr, txt, mismatch]).complete, 'conflicting TXT models');
+});
+
 test('a name longer than 255 bytes is rejected', () => {
 	let long = '';
 	for (let i = 0; i < 5; i++)

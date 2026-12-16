@@ -13,6 +13,10 @@ import { nextRetryDelayMs } from './backoff.js';
 /** The polling interval, in seconds. LuCI's `poll.add` takes seconds. */
 export const POLL_SECONDS = 10;
 
+export function scanDisabled(scan, services) {
+  return !!scan?.running || !(services?.upnp?.enabled || services?.cast?.enabled);
+}
+
 /**
  * What one status reply is allowed to update.
  *
@@ -30,7 +34,8 @@ export function applySnapshot(data) {
       running: !!scan.running,
       error: scan.error || null,
       last_scan: scan.last_scan || null,
-      disabled: !!scan.running || !(services.upnp && services.upnp.enabled),
+      disabled: scanDisabled(scan, services),
+      broadcastOnly: !services.upnp?.enabled && !!services.cast?.enabled,
     },
   };
 }

@@ -103,11 +103,21 @@ function EmptyWorkspace({ onScan, scanState, t }) {
           'Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine.',
         )}
       </p>
-      <Button type="button" onClick={onScan} disabled={scanState.disabled || scanState.running}>
+      <Button
+        type="button"
+        onClick={onScan}
+        disabled={scanState.locked || scanState.disabled || scanState.running}
+      >
         <Compass />
-        {scanState.running ? _('Scanning speakers') : _('Start discovery')}
+        {scanState.broadcastOnly
+          ? scanState.running
+            ? _('Checking broadcast')
+            : _('Check AirPlay broadcast')
+          : scanState.running
+            ? _('Scanning speakers')
+            : _('Start discovery')}
       </Button>
-      {scanState.disabled && !scanState.running ? (
+      {scanState.disabled && !scanState.running && !scanState.unavailable ? (
         <small>{_('Enable UPnP in Global settings to scan.')}</small>
       ) : null}
     </div>
@@ -156,6 +166,7 @@ export function Workspace({
           return s;
         };
   const [railOpen, setRailOpen] = useState(false);
+  const scanControls = { ...scanState, locked: busy };
 
   const deviceFields = useMemo(() => {
     if (!selectedDevice) return null;
@@ -164,7 +175,7 @@ export function Workspace({
 
   return (
     <div className="ac-workspace">
-      <HealthStrip status={status} presentation={presentation} t={t} />
+      {status && <HealthStrip status={status} presentation={presentation} t={t} />}
 
       <div className="ac-workspace-body">
         {/*
@@ -190,7 +201,7 @@ export function Workspace({
               setRailOpen(false);
             }}
             onScan={onScan}
-            scanState={scanState}
+            scanState={scanControls}
             presentation={presentation}
             t={t}
           />
@@ -212,7 +223,7 @@ export function Workspace({
               />
             </>
           ) : (
-            <EmptyWorkspace onScan={onScan} scanState={scanState} t={t} />
+            <EmptyWorkspace onScan={onScan} scanState={scanControls} t={t} />
           )}
         </main>
       </div>

@@ -348,11 +348,25 @@ export function App({ context }) {
     return { lines: result.lines, truncated: !!result.truncated };
   }, [services, t]);
 
+  // Keep device identity and form state through a failed poll, but expire
+  // every live indicator together, including those in the service drawer.
+  const liveStatus = statusError === null ? status : null;
   const model = useMemo(
     () => ({ status, configured, deviceValues }),
     [status, configured, deviceValues],
   );
-  const devices = useMemo(() => mergeDevices(model), [model]);
+  const devices = useMemo(() => {
+    const list = mergeDevices(model);
+    return liveStatus
+      ? list
+      : list.map((device) => ({
+          ...device,
+          online: null,
+          broadcasting: null,
+          playback_state: null,
+          playback_observed_at: null,
+        }));
+  }, [model, liveStatus]);
   const duplicates = useMemo(() => duplicateNames(model), [model]);
 
   const mainFields = useMemo(
@@ -435,7 +449,7 @@ export function App({ context }) {
         onLanguageChange={setLanguage}
         onThemeChange={setThemePreference}
         t={t}
-        status={statusError === null ? status : null}
+        status={liveStatus}
         saveState={saveState}
         busy={busy}
         onSave={() => withBusy(handleSave)}
@@ -450,7 +464,9 @@ export function App({ context }) {
             {statusError} {lastUpdated && t('Last update') + ' ' + lastUpdated}
           </Alert>
         )}
-        {mode === 'overview' && scan.error && <Alert>{presentation.scanStatus(scan).text}</Alert>}
+        {mode === 'overview' && liveStatus && !scan.broadcastOnly && scan.error && (
+          <Alert>{presentation.scanStatus(scan).text}</Alert>
+        )}
         <EditLock.Provider value={busy}>{body}</EditLock.Provider>
       </PageChrome>
     </ThemeContext.Provider>
@@ -471,7 +487,7 @@ export function App({ context }) {
 
   return chrome(
     <Workspace
-      status={status}
+      status={liveStatus}
       presentation={presentation}
       devices={devices}
       selectedKey={selectedKey}
@@ -479,10 +495,10 @@ export function App({ context }) {
       deviceValues={deviceValues}
       fields={fields}
       rules={rules}
-      scanState={scan}
+      scanState={liveStatus ? scan : { disabled: true, unavailable: true }}
       saveState={saveState}
       busy={busy}
-      conflicts={(status && status.conflicts) || []}
+      conflicts={liveStatus?.conflicts || []}
       logs={logs}
       onSelect={(key) => setSelectedKey(key)}
       onDeviceChange={handleDeviceChange}

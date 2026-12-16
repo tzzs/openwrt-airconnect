@@ -214,18 +214,14 @@ function txtModel(strings) {
 	return null;
 }
 
-// Parse an mDNS response. Returns
-//   { instances: [ { name, model } ], complete: true }
-// for a well-formed standard response, or null when the packet is not a standard
-// response or any record is malformed. An empty instances list is a valid
-// answer: the responder was heard and advertised no _raop service.
-//
+// Keep TXT records even when the corresponding PTR is in a different
+// datagram. A malformed packet contributes no partial records.
 // Only the PTR records whose owner name is exactly _raop._tcp.local contribute
 // instances; the _services._dns-sd._udp.local enumeration PTR is ignored, so a
 // service-type listing can never be mistaken for a receiver. TXT records are
 // associated by instance name across all three sections, which is how mDNS
 // sends them (answer + additional).
-const parseResponse = function(data) {
+function parseRecords(data) {
 	if (type(data) != 'string' || length(data) < 12 || length(data) > PACKET_LIMIT)
 		return null;
 	let flags = u16(data, 2);
@@ -235,7 +231,7 @@ const parseResponse = function(data) {
 	let qd = u16(data, 4), an = u16(data, 6), ns = u16(data, 8), ar = u16(data, 10);
 	if (qd == null || qd > 1 || an == null || ns == null || ar == null)
 		return null;
-	if (an > RECORD_LIMIT || ns > RECORD_LIMIT || ar > RECORD_LIMIT)
+	if (an + ns + ar > RECORD_LIMIT)
 		return null;
 	let pos = 12;
 	for (let i = 0; i < qd; i++) {
@@ -267,7 +263,7 @@ const parseResponse = function(data) {
 			if (rclass == 1) {
 				if (rtype == 12 && lower(owner.name) == RAOP_TYPE) {
 					let target = readName(data, pos);
-					if (target == null)
+					if (target == null || target.end != pos + rdlen)
 						return null;
 					// A PTR target is the instance name followed by the service type
 					// ("<instance>._raop._tcp.local").
@@ -281,27 +277,35 @@ const parseResponse = function(data) {
 					}
 				}
 				else if (rtype == 16) {
-					let strings = txtStrings(rdata);
-					if (strings == null)
-						return null;
-					// The TXT owner is the instance name plus the service type, so it is
-					// keyed the same way the PTR was.
 					let instance = raopInstance(owner);
-					if (instance == null)
-						return null;
-					let key = lower(instance);
-					let model = txtModel(strings);
-					if (model != null && !exists(models, key))
-						models[key] = model;
+					if (instance != null) {
+						let strings = txtStrings(rdata);
+						if (strings == null) return null;
+						let key = lower(instance);
+						let model = txtModel(strings);
+						if (model != null) {
+							if (exists(models, key) && models[key] != model) return null;
+							models[key] = model;
+						}
+					}
 				}
 			}
 			pos += rdlen;
 		}
 	}
+	return { order, names, models };
+}
+
+function finishRecords(records) {
 	let instances = [];
-	for (let key in order)
-		push(instances, { name: names[key], model: exists(models, key) ? models[key] : null });
-	return { complete: true, instances: instances };
+	for (let key in records.order)
+		push(instances, { name: records.names[key], model: records.models[key] ?? null });
+	return { complete: true, instances };
+}
+
+const parseResponse = function(data) {
+	let records = parseRecords(data);
+	return records == null ? null : finishRecords(records);
 };
 
 // The MAC prefix carried by an instance name, uppercased, or null when the name
@@ -382,24 +386,33 @@ const deviceState = function(scanResult, interfaceName, udn, engine) {
 // Collect replies until the shared deadline. An incomplete bounded
 // observation cannot prove that an absent device stopped broadcasting.
 const mergeReplies = function(replies) {
-	let unique = {}, heard = false;
+	let all = { order: [], names: {}, models: {} }, heard = false;
 	for (let reply in replies) {
-		let parsed = parseResponse(reply);
-		if (parsed == null) continue;
+		let packet = parseRecords(reply);
+		if (packet == null) continue;
 		heard = true;
-		for (let instance in parsed.instances) {
-			let key = lower(instance.name);
-			let prior = unique[key];
-			if (prior && prior.model && instance.model && prior.model != instance.model)
-				return { complete: false, reason: 'inconsistent replies' };
-			if (!prior || instance.model) unique[key] = instance;
+		for (let key in packet.order) {
+			if (exists(all.names, key)) continue;
+			all.names[key] = packet.names[key];
+			push(all.order, key);
 		}
+		for (let key in packet.models) {
+			if (exists(all.models, key) && all.models[key] != packet.models[key])
+				return { complete: false, reason: 'inconsistent replies' };
+			all.models[key] = packet.models[key];
+		}
+		if (length(all.names) > RECORD_LIMIT || length(all.models) > RECORD_LIMIT)
+			return { complete: false, reason: 'observation limit' };
 	}
 	if (!heard) return { complete: false, reason: length(replies) ? 'unparsable reply' : 'no reply' };
-	let instances = values(unique);
-	if (length(instances) > RECORD_LIMIT || length(sprintf('%J', instances)) > 15000)
+	for (let key in all.models)
+		if (!exists(all.names, key)) return { complete: false, reason: 'missing PTR' };
+	for (let key in all.order)
+		if (!all.models[key]) return { complete: false, reason: 'missing TXT model' };
+	let result = finishRecords(all);
+	if (length(sprintf('%J', result.instances)) > 15000)
 		return { complete: false, reason: 'observation limit' };
-	return { complete: true, instances };
+	return result;
 };
 
 const scan = function(address, interfaceName) {

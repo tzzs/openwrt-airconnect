@@ -153,6 +153,16 @@ msgstr "只修改虚拟 AirPlay 接收器名称。留空则使用原名称。"
 msgid "Changes take effect after Save & Apply. Applying briefly disconnects AirPlay."
 msgstr "保存并应用后更改才会生效。应用配置时 AirPlay 会短暂断开。"
 
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/workspace.jsx
+msgid "Check AirPlay broadcast"
+msgstr "检查 AirPlay 广播"
+
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/workspace.jsx
+msgid "Checking broadcast"
+msgstr "正在检查广播"
+
 #: frontend/src/lib/rules.js
 msgid "Choose -3 (chunked), -1 (no content-length) or 0 (fixed length)."
 msgstr "选择 -3（分块编码）、-1（无内容长度）或 0（固定长度）。"
@@ -869,6 +879,8 @@ msgstr "UPnP 音量上限"
 
 #: frontend/src/components/chrome.jsx
 #: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 msgid "Unknown"

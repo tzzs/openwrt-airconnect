@@ -147,6 +147,16 @@ msgstr ""
 msgid "Changes take effect after Save & Apply. Applying briefly disconnects AirPlay."
 msgstr ""
 
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/workspace.jsx
+msgid "Check AirPlay broadcast"
+msgstr ""
+
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/workspace.jsx
+msgid "Checking broadcast"
+msgstr ""
+
 #: frontend/src/lib/rules.js
 msgid "Choose -3 (chunked), -1 (no content-length) or 0 (fixed length)."
 msgstr ""
@@ -863,6 +873,8 @@ msgstr ""
 
 #: frontend/src/components/chrome.jsx
 #: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 msgid "Unknown"

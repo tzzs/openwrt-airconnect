@@ -75,7 +75,7 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
           if (fail) throw Error('OFFLINE_TEST');
           return {
             enabled: true,
-            services: { upnp: { enabled: true, running: true } },
+            services: { upnp: { enabled: true, running: true, broadcasting: true } },
             scan: { error: 'SCAN_TEST' },
             devices: [
               {
@@ -161,11 +161,22 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   await until(() => saved.length === 3);
   assert.equal(saved[2].main.airupnp, validated[2].main.airupnp);
   assert.equal(saved[2].main.airupnp, '1');
+  await click('Back to devices');
+  const clock = w.Date.now;
   fail = true;
   poll();
   await until(() => doc.body.textContent.includes('OFFLINE_TEST'));
   assert.match(doc.body.textContent, /Last update/);
   assert.doesNotMatch(doc.body.textContent, /Service running/);
+  assert.equal(doc.querySelectorAll('.ac-strip .ac-dot-positive').length, 0);
+  assert.doesNotMatch(doc.body.textContent, /Last device playback observation.*Playing/);
+  assert.ok(!button('Scan for speakers'));
+  fail = false;
+  w.Date.now = () => clock() + 12000;
+  poll();
+  await until(() => !doc.body.textContent.includes('OFFLINE_TEST'));
+  assert.ok(doc.querySelector('.ac-strip .ac-dot-positive'));
+  assert.match(doc.body.textContent, /Last device playback observation.*Playing/);
 });
 
 test('development preview mounts the built frontend and applies only to the mock backend', async (t) => {
@@ -201,4 +212,18 @@ test('development preview mounts the built frontend and applies only to the mock
   ).click();
   await until(() => doc.querySelector('#notices').textContent.includes('Demo apply confirmed'));
   assert.equal(w.airconnectDemo.calls.validate, 1);
+  w.airconnectDemo.status.services.upnp.enabled = false;
+  w.airconnectDemo.status.services.upnp.running = false;
+  const refresh = doc.querySelector('[aria-label="Refresh status"]');
+  await until(() => !refresh.disabled);
+  assert.equal(doc.querySelector('.ac-scan-button').disabled, false);
+  refresh.click();
+  await until(() =>
+    doc.querySelector('.ac-scan-button').textContent.includes('Check AirPlay broadcast'),
+  );
+  doc.querySelector('.ac-scan-button').click();
+  await until(() =>
+    doc.querySelector('.ac-scan-button').textContent.includes('Checking broadcast'),
+  );
+  assert.equal(w.airconnectDemo.calls.scan, 1);
 });

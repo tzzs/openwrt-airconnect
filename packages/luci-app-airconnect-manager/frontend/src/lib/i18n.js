@@ -41,6 +41,8 @@ export const ZH = {
   'Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine.':
     '扫描 UPnP 和 DLNA 音箱。Chromecast 由 Cast 引擎单独发现。',
   'Enable UPnP in Global settings to scan.': '请先在全局设置中启用 UPnP 再扫描。',
+  'Check AirPlay broadcast': '检查 AirPlay 广播',
+  'Checking broadcast': '正在检查广播',
   'Enable UPnP to scan': '启用 UPnP 后即可扫描',
   '-1: no content-length (default)': '-1：无 content-length（默认）',
   '-3: chunked encoding': '-3：分块传输',
