@@ -24,9 +24,15 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
     const term = query.trim().toLowerCase();
     if (!term) return devices;
     return devices.filter((device) =>
-      [device.name, device.original_name, device.model, device.udn].some(
-        (value) => value && String(value).toLowerCase().includes(term),
-      ),
+      [
+        device.name,
+        device.original_name,
+        device.model,
+        device.udn,
+        device.address,
+        device.last_address,
+        device.mac,
+      ].some((value) => value && String(value).toLowerCase().includes(term)),
     );
   }, [devices, query]);
 
@@ -106,7 +112,11 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
               </span>
               <span className="ac-device-row-copy">
                 <strong>{device.name || device.original_name || _('Unnamed speaker')}</strong>
-                <span>{device.engine === 'cast' ? _('Chromecast') : _('UPnP / DLNA')}</span>
+                <span>
+                  {device.address ||
+                    device.mac ||
+                    (device.engine === 'cast' ? _('Chromecast') : _('UPnP / DLNA'))}
+                </span>
               </span>
               <span className="ac-device-row-state">
                 <span

@@ -83,6 +83,7 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
                 udn: 'uuid:one',
                 original_name: 'Kitchen',
                 online: true,
+                control_ms: 23,
                 playback_state: true,
                 playback_observed_at: 1700000000,
               },
@@ -140,11 +141,18 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   assert.match(doc.body.textContent, /Last device playback observation.*Playing/);
   await click('Set up this speaker');
   await until(() => doc.querySelector('#device-enabled-new123'));
+  await click('Low latency');
+  await until(() => doc.querySelector('.ac-buffers').textContent.includes('FLAC:0/1152'));
   await click('Save');
   await until(() => doc.querySelector('#device-enabled-cfg456'));
   await click('Save and apply');
   await until(() => applied.length);
   assert.deepEqual(applied, [true]);
+  for (const { devices } of validated) {
+    assert.equal(devices[0].latency, '500:0');
+    assert.equal(devices[0].codec, 'flac:0/1152');
+    assert.equal(devices[0].flush, '1');
+  }
   assert.deepEqual(
     validated.map((c) => c.devices.map((d) => d.section)),
     [['new123'], ['cfg456']],
@@ -168,14 +176,15 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   await until(() => doc.body.textContent.includes('OFFLINE_TEST'));
   assert.match(doc.body.textContent, /Last update/);
   assert.doesNotMatch(doc.body.textContent, /Service running/);
-  assert.equal(doc.querySelectorAll('.ac-strip .ac-dot-positive').length, 0);
+  assert.equal(doc.querySelectorAll('.ac-path .ac-stage.is-good').length, 0);
   assert.doesNotMatch(doc.body.textContent, /Last device playback observation.*Playing/);
+  assert.doesNotMatch(doc.body.textContent, /23 ms/);
   assert.ok(!button('Scan for speakers'));
   fail = false;
   w.Date.now = () => clock() + 12000;
   poll();
   await until(() => !doc.body.textContent.includes('OFFLINE_TEST'));
-  assert.ok(doc.querySelector('.ac-strip .ac-dot-positive'));
+  assert.ok(doc.querySelector('.ac-path .ac-stage.is-good'));
   assert.match(doc.body.textContent, /Last device playback observation.*Playing/);
 });
 

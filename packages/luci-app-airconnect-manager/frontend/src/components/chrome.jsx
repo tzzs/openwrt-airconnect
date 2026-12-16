@@ -171,16 +171,18 @@ export function PageChrome({
               <RotateCcw />
             </Button>
           ) : null}
-          {onSave ? (
-            <Button variant="outline" size="sm" type="button" disabled={busy} onClick={onSave}>
-              {t('Save')}
-            </Button>
-          ) : null}
-          {onSaveApply ? (
-            <Button size="sm" type="button" disabled={busy} onClick={onSaveApply}>
-              {t('Save and apply')}
-            </Button>
-          ) : null}
+          <div className="ac-options ac-save-actions">
+            {onSave ? (
+              <Button variant="outline" size="sm" type="button" disabled={busy} onClick={onSave}>
+                {t('Save')}
+              </Button>
+            ) : null}
+            {onSaveApply ? (
+              <Button size="sm" type="button" disabled={busy} onClick={onSaveApply}>
+                {t('Save and apply')}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
       {title ? (

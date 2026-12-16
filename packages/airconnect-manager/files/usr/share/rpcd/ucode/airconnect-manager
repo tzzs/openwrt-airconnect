@@ -12,8 +12,7 @@
 // so it starts a short-lived copy of this same script with the fixed argument
 // `scan-worker`; that copy runs discovery, writes the cache and exits. The
 // worker branch is taken before the signature object is returned, so running
-// the file as a program never registers anything. No resident process is added:
-// the worker lives at most as long as discovery.uc's own 8 second budget.
+// the file as a program never registers anything. An optional procd worker refreshes mDNS only, without SSDP or playback polling.
 //
 // Why `require()` and not `import` for uci and ubus
 // ------------------------------------------------
@@ -33,7 +32,7 @@
 import * as fs from 'fs';
 import { normalizeConfig, renderXml } from '../../airconnect-manager/config.uc';
 import {
-	buildStatus, parsePsOutput, tailLines, clampErrors, actionSatisfied,
+	lastKnown, buildStatus, parsePsOutput, tailLines, clampErrors, actionSatisfied,
 	stripControl
 } from '../../airconnect-manager/state.uc';
 import * as discovery from '../../airconnect-manager/discovery.uc';
@@ -338,6 +337,7 @@ function writeCache(patch) {
 	let next = {
 		scanned_at: exists(patch, 'scanned_at') ? patch.scanned_at :
 			(type(current.scanned_at) == 'int' ? current.scanned_at : null),
+		previous: patch.previous ?? current.previous ?? [],
 		devices: exists(patch, 'devices') ? patch.devices :
 			(type(current.devices) == 'array' ? current.devices : []),
 		error: exists(patch, 'error') ? patch.error :
@@ -464,18 +464,42 @@ function readBroadcast() {
 function scanRenderers(normalized) {
 	let address = interfaceAddress(ubusConnect(), normalized.main.interface);
 	let devices = discovery.discover(address, normalized.main.interface);
+	let arp = fs.open(ROOT + '/proc/net/arp', 'r');
+	let neighbors = arp ? arp.read(65536) : '';
+	if (arp) arp.close();
 	let playbackBudget = 4, playbackChecks = 0;
 	for (let device in devices) {
+		device.mac = discovery.macFor(neighbors, normalized.main.interface, device.address);
 		device.playback_state = null;
 		device.playback_observed_at = null;
 		if (playbackChecks >= playbackBudget) continue;
 		if (device.engine == 'upnp' && device.control_url) {
 			playbackChecks++;
+			// Time the existing read-only request, including local curl overhead.
+			let start = clock(true);
 			device.playback_state = playback.stateOf(playback.query(device.control_url, device.address, address));
-			device.playback_observed_at = device.playback_state === true || device.playback_state === false ? time() : null;
+			if (type(device.playback_state) == 'bool') {
+				let end = clock(true);
+				device.control_ms = int((end[0] - start[0]) * 1000 + (end[1] - start[1]) / 1000000.0 + 0.5);
+				device.playback_observed_at = time();
+			}
 		}
 	}
-	writeCache({ scanned_at: time(), devices: devices, error: null });
+	let previous = lastKnown(readCache(), normalized.devices, time());
+	writeCache({ scanned_at: time(), devices: devices, previous: values(previous), error: null });
+}
+
+function observeBroadcast(iface, background) {
+	try {
+		let address = interfaceAddress(ubusConnect(), iface);
+		let result = broadcast.scan(address, iface);
+		if (!background || !scanRunning()) writeBroadcast(result);
+	}
+	catch (error) {
+		if (background && scanRunning()) return;
+		let reason = cleanText(messageOf(error), MAX_TEXT);
+		writeBroadcast({ complete: false, reason: reason == '' ? 'broadcast scan failed' : reason });
+	}
 }
 
 function runScanWorker() {
@@ -500,13 +524,10 @@ function runScanWorker() {
 	// cannot hide the other, and it always writes a record - a failed observation
 	// must replace the previous one, because the previous one has expired.
 	try {
-		let normalized = normalizeConfig(loadUciConfig());
-		let address = interfaceAddress(ubusConnect(), normalized.main.interface);
-		writeBroadcast(broadcast.scan(address, normalized.main.interface));
+		observeBroadcast(normalizeConfig(loadUciConfig()).main.interface);
 	}
 	catch (error) {
-		let reason = cleanText(messageOf(error), MAX_TEXT);
-		writeBroadcast({ complete: false, reason: reason == '' ? 'broadcast scan failed' : reason });
+		writeBroadcast({ complete: false, reason: cleanText(messageOf(error), MAX_TEXT) });
 	}
 	// The lock is released last, so a poll that observes running:false also
 	// observes the outcome of this run.
@@ -718,6 +739,21 @@ function action(action_name) {
 // the ucode CLI, and referencing it is safe (it evaluates to null).
 if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'check-conflicts')
 	exit(length(detectConflicts(safeService())) ? 1 : 0);
+// procd starts this only for explicitly enabled services. No control actions,
+// audio polling, or synthetic receivers. Leave the manual scan priority.
+if (type(ARGV) == 'array' && length(ARGV) == 2 && ARGV[0] == 'refresh-worker') {
+	sleep(15000);
+	while (true) {
+		if (ensureDir(STATE_DIR) && !scanRunning()) {
+			observeBroadcast(ARGV[1], true);
+			ubusConnection = null;
+			// libubus may install a uloop signal handler. This CLI worker
+			// sleeps outside uloop and must stop immediately on procd TERM.
+			signal('TERM', 'default');
+		}
+		sleep(90000);
+	}
+}
 if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'scan-worker')
 	exit(runScanWorker());
 

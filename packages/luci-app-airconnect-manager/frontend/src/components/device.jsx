@@ -3,7 +3,7 @@ import {
   ChevronDown,
   Circle,
   Compass,
-  Headphones,
+  Speaker,
   Info,
   Settings2,
   SlidersHorizontal,
@@ -13,6 +13,7 @@ import { Button } from './ui/button.jsx';
 import { Switch } from './ui/switch.jsx';
 import { useContext } from 'react';
 import { EditLock, Field } from './field.jsx';
+import { BufferControls } from './signal.jsx';
 
 /**
  * The speaker's own configuration.
@@ -25,6 +26,8 @@ import { EditLock, Field } from './field.jsx';
 export function DeviceEditor({
   device,
   values,
+  main,
+  busy,
   fields,
   rules,
   onChange,
@@ -79,6 +82,7 @@ export function DeviceEditor({
           </div>
           <Switch
             disabled={locked}
+            aria-label={_('Enable bridging')}
             id={'device-enabled-' + sectionId}
             checked={(values && values.enabled) !== '0'}
             onCheckedChange={(checked) => set('enabled', checked ? '1' : '0')}
@@ -101,6 +105,9 @@ export function DeviceEditor({
         </div>
       </section>
 
+      {device.engine === 'upnp' && (
+        <BufferControls values={values} main={main} t={t} set={set} busy={busy} />
+      )}
       <details className="ac-panel ac-disclosure">
         <summary>
           <span>
@@ -137,7 +144,11 @@ export function DeviceEditor({
         </div>
         <dl className="ac-fact-grid">
           <Fact label={_('Original name')} value={presentation.value(device.original_name)} />
-          <Fact label={_('IP address')} value={presentation.value(device.address)} />
+          <Fact
+            label={device.last_address ? _('Last IP address') : _('IP address')}
+            value={presentation.value(device.address || device.last_address)}
+          />
+          <Fact label={_('Speaker MAC')} value={presentation.value(device.mac)} />
           <Fact label={_('Model')} value={presentation.value(device.model)} />
           <Fact label={_('Manufacturer')} value={presentation.value(device.manufacturer)} />
           <Fact label={_('Device identifier')} value={presentation.value(device.udn)} />
@@ -175,7 +186,7 @@ export function DeviceHero({ device, presentation, t }) {
   return (
     <div className="ac-device-hero">
       <div className="ac-hero-icon">
-        <Headphones />
+        <Speaker />
       </div>
       <div className="ac-hero-copy">
         <span className="ac-hero-engine">

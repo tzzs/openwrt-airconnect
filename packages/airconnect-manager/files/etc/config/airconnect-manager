@@ -21,6 +21,8 @@ config main 'main'
 	option interface 'br-lan'
 	option airupnp '1'
 	option aircast '0'
+# Ask the local engines to repeat their live AirPlay announcements every 90s.
+	option refresh_mdns '0'
 	option codec 'flac'
 	option latency '1000:2000'
 	option max_volume '100'

@@ -117,7 +117,8 @@ export function App({ context }) {
   const [logs, setLogs] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
   const saving = useRef(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
+  const lastUpdated = useRef(null);
+  const lastReply = useRef(null);
 
   // The poller owns the four polling promises (interval, hidden tab, one
   // request in flight, backoff). It only ever touches the live snapshot and
@@ -128,11 +129,15 @@ export function App({ context }) {
       createPoller({
         fetch: () => services.status(),
         onSnapshot: (data) => {
+          lastUpdated.current = new Date().toLocaleTimeString();
+          setStatusError(null);
+          // A successful retry must clear an error even when the payload is unchanged.
+          const key = JSON.stringify(data);
+          if (key === lastReply.current) return;
+          lastReply.current = key;
           const snapshot = applySnapshot(data);
           setStatus(snapshot.status);
           setScan(snapshot.scan);
-          setStatusError(null);
-          setLastUpdated(new Date().toLocaleTimeString());
         },
         onError: (error) => {
           setStatusError(message(error));
@@ -143,6 +148,14 @@ export function App({ context }) {
   );
 
   const refresh = useCallback(() => poller.tick(), [poller]);
+
+  // Check once near the end of the SSDP + mDNS window, then leave longer
+  // scans to the normal poller. Its visibility, backoff and request limits apply.
+  useEffect(() => {
+    if (!scan.running) return;
+    const timer = setTimeout(refresh, scan.broadcastOnly ? 1800 : 5000);
+    return () => clearTimeout(timer);
+  }, [scan.running, scan.broadcastOnly, refresh]);
 
   const reload = useCallback(async () => {
     await services.loadConfig();
@@ -461,7 +474,7 @@ export function App({ context }) {
         {statusError !== null && (
           <Alert tone="destructive">
             {t('Status unavailable. Displayed information may be stale. ')}
-            {statusError} {lastUpdated && t('Last update') + ' ' + lastUpdated}
+            {statusError} {lastUpdated.current && t('Last update') + ' ' + lastUpdated.current}
           </Alert>
         )}
         {mode === 'overview' && liveStatus && !scan.broadcastOnly && scan.error && (
@@ -493,6 +506,7 @@ export function App({ context }) {
       selectedKey={selectedKey}
       selectedDevice={selectedDevice}
       deviceValues={deviceValues}
+      mainValues={mainValues}
       fields={fields}
       rules={rules}
       scanState={liveStatus ? scan : { disabled: true, unavailable: true }}

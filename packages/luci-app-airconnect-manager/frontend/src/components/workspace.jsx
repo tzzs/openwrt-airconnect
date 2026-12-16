@@ -1,86 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Compass, Radio, Signal, Wifi } from 'lucide-react';
+import { Compass, Settings2 } from 'lucide-react';
 
 import { Button } from './ui/button.jsx';
 import { DeviceEditor, DeviceHero } from './device.jsx';
 import { DeviceRail } from './rail.jsx';
+import { Signal } from './signal.jsx';
 import { ServiceDrawer } from './service-panel.jsx';
-
-/**
- * A compact readout of the three things a user checks first.
- *
- * It sits under the header as a single strip rather than as three cards: the
- * numbers are glanceable, not something to be read closely, so a row of
- * figures separated by rules costs less vertical space than a row of boxes.
- */
-function HealthStrip({ status, presentation, t }) {
-  const _ =
-    typeof t === 'function'
-      ? t
-      : function (s) {
-          return s;
-        };
-  const services = (status && status.services) || {};
-  const upnp = services.upnp || {};
-  const cast = services.cast || {};
-  const list = Array.isArray(status && status.devices) ? status.devices : [];
-  const online = list.filter((device) => device && device.online === true).length;
-  const total = list.filter((device) => device && device.udn).length;
-  const broadcast = (status && status.broadcast) || {};
-  const activeEngine = upnp.running ? _('UPnP') : cast.running ? _('Chromecast') : _('No engine');
-  const activeService = upnp.running ? upnp : cast.running ? cast : upnp;
-  const broadcasting = activeService ? activeService.broadcasting : null;
-
-  const items = [
-    {
-      key: 'speakers',
-      icon: Wifi,
-      value: online + ' / ' + (total || 0),
-      label: _('speakers discovered'),
-      tone: online > 0 ? 'positive' : 'neutral',
-    },
-    {
-      key: 'engine',
-      icon: Radio,
-      value: activeEngine,
-      label: _('discovery engine'),
-      tone: upnp.running || cast.running ? 'positive' : 'neutral',
-    },
-    {
-      key: 'broadcast',
-      icon: Signal,
-      value: presentation.broadcastStatus(broadcasting),
-      label: _('AirPlay broadcast'),
-      tone: broadcast.error
-        ? 'warning'
-        : broadcasting === true
-          ? 'positive'
-          : broadcasting === false
-            ? 'neutral'
-            : 'unknown',
-    },
-  ];
-
-  return (
-    <div className="ac-strip" aria-label={_('AirBridge health overview')}>
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <div className="ac-strip-item" key={item.key}>
-            <span className="ac-strip-icon">
-              <Icon />
-            </span>
-            <span className="ac-strip-copy">
-              <strong>{item.value}</strong>
-              <small>{item.label}</small>
-            </span>
-            <span className={'ac-dot ac-dot-' + item.tone} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function EmptyWorkspace({ onScan, scanState, t }) {
   const _ =
@@ -139,10 +64,10 @@ export function Workspace({
   selectedKey,
   selectedDevice,
   deviceValues,
+  mainValues,
   fields,
   rules,
   scanState,
-  saveState,
   busy,
   conflicts,
   logs,
@@ -151,10 +76,6 @@ export function Workspace({
   onScan,
   onAction,
   onLoadLogs,
-  onSave,
-  onSaveApply,
-  onReset,
-  onRefresh,
   onOpenSettings,
   t,
   inheritLabel,
@@ -175,7 +96,29 @@ export function Workspace({
 
   return (
     <div className="ac-workspace">
-      {status && <HealthStrip status={status} presentation={presentation} t={t} />}
+      <div className="ac-overview-actions">
+        <div className="ac-options">
+          <ServiceDrawer
+            status={status}
+            presentation={presentation}
+            onAction={onAction}
+            conflicts={conflicts}
+            logs={logs}
+            onLoadLogs={onLoadLogs}
+            busy={busy}
+            t={t}
+          />
+          {onOpenSettings ? (
+            <Button variant="outline" size="sm" type="button" onClick={onOpenSettings}>
+              <Settings2 />
+              {_('Global settings')}
+            </Button>
+          ) : null}
+        </div>
+        <span>
+          {status?.interface} {status?.version && ' · ' + status.version}
+        </span>
+      </div>
 
       <div className="ac-workspace-body">
         {/*
@@ -211,7 +154,19 @@ export function Workspace({
           {selectedDevice ? (
             <>
               <DeviceHero device={selectedDevice} presentation={presentation} t={t} />
+              <Signal
+                device={selectedDevice}
+                status={status}
+                scan={scanState}
+                busy={busy}
+                disabled={deviceValues[selectedDevice.section]?.enabled === '0'}
+                onScan={onScan}
+                presentation={presentation}
+                t={t}
+              />
               <DeviceEditor
+                busy={busy}
+                main={mainValues}
                 device={selectedDevice}
                 values={selectedDevice.section ? deviceValues[selectedDevice.section] : null}
                 fields={deviceFields}
@@ -227,36 +182,6 @@ export function Workspace({
           )}
         </main>
       </div>
-
-      <footer className="ac-footer">
-        <div className="ac-footer-left">
-          <ServiceDrawer
-            status={status}
-            presentation={presentation}
-            onAction={onAction}
-            conflicts={conflicts}
-            logs={logs}
-            onLoadLogs={onLoadLogs}
-            busy={busy}
-            t={t}
-          />
-          {onOpenSettings ? (
-            <Button variant="outline" size="sm" type="button" onClick={onOpenSettings}>
-              {_('Global settings')}
-            </Button>
-          ) : null}
-        </div>
-        <div className="ac-footer-right">
-          <span className="ac-footer-note">
-            <span className="ac-footer-dot" />
-            {_('Changes are kept locally until you save.')}
-          </span>
-          <span className="ac-footer-version">
-            {_('AirBridge · 隔空音箱')}
-            {status && status.version ? ' · ' + status.version : ' · ' + _('Version unknown')}
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

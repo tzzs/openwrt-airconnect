@@ -269,6 +269,7 @@
   appearance: none;
   background-color: transparent;
   border-width: 0;
+  border-style: solid;
   color: inherit;
   margin: 0;
   padding: 0;
@@ -490,6 +491,7 @@
   line-height: 1.2;
   margin: 0;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ac-chrome-title p {
@@ -498,72 +500,135 @@
   margin: 0.22rem 0 0;
 }
 
-/* --- health strip ---------------------------------------------------------- */
-
-/*
- * A row of figures separated by rules, not a row of boxes. The three numbers
- * are glanceable, so a strip costs one line of height instead of three cards'
- * worth of padding.
- */
-.ac-strip {
-  background: hsl(var(--surface-raised));
+/* The link between stages describes the path being checked. A neutral
+   stage has no current measurement. The line itself never implies success. */
+.ac-overview-actions,
+.ac-options,
+.ac-measure {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ac-overview-actions {
+  padding: 0.6rem 1.25rem;
+  justify-content: space-between;
+  background: hsl(var(--surface));
   border-bottom: 1px solid hsl(var(--border));
+}
+.ac-overview-actions > span,
+.ac-advice,
+.ac-measure,
+.ac-stage small,
+.ac-buffers dt {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.77rem;
+}
+.ac-root .ac-signal {
+  margin-bottom: 0.8rem;
+  max-width: 880px;
+}
+.ac-path {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-width: 0;
-  padding: 0 1.25rem;
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
 }
-
-.ac-strip-item {
-  align-items: center;
+.ac-stage {
   display: flex;
-  gap: 0.6rem;
-  min-width: 0;
-  padding: 0.7rem 1.1rem;
-}
-
-.ac-strip-item + .ac-strip-item {
-  border-left: 1px solid hsl(var(--border));
-}
-
-.ac-strip-icon {
-  align-items: center;
-  background: hsl(var(--accent));
-  border-radius: 8px;
-  color: hsl(var(--primary));
-  display: flex;
-  flex: 0 0 auto;
-  height: 27px;
-  justify-content: center;
-  width: 27px;
-}
-
-.ac-strip-icon svg {
-  height: 14px;
-  width: 14px;
-}
-
-.ac-strip-copy {
-  display: flex;
-  flex: 1;
+  gap: 0.65rem;
   flex-direction: column;
-  min-width: 0;
+  position: relative;
 }
-
-.ac-strip-copy strong {
-  font-size: 0.79rem;
-  font-weight: 660;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.ac-stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 44px;
+  right: 10px;
+  top: 17px;
+  border-top: 2px dotted hsl(var(--border-strong));
 }
-
-.ac-strip-copy small {
+.ac-stage > span {
+  width: 36px;
+  height: 36px;
+  background: hsl(var(--surface-subtle));
   color: hsl(var(--muted-foreground));
-  font-size: 0.65rem;
-  margin-top: 0.08rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
 }
-
+.ac-stage svg {
+  width: 18px;
+  height: 18px;
+}
+.ac-stage.is-good > span {
+  color: hsl(var(--success));
+  background: hsl(var(--success) / 0.12);
+}
+.ac-stage.is-bad > span {
+  color: hsl(var(--warning));
+  background: hsl(var(--warning) / 0.12);
+}
+.ac-stage strong {
+  display: block;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.ac-root .ac-advice {
+  line-height: 1.6;
+  margin: 0.8rem 0 0;
+}
+.ac-measure {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid hsl(var(--border));
+}
+.ac-measure strong {
+  font-size: 1rem;
+  color: hsl(var(--foreground));
+  margin-left: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.ac-buffers {
+  display: grid;
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.8rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  border-radius: 0.45rem;
+  background: hsl(var(--surface-subtle));
+}
+.ac-buffers dd {
+  margin: 0.15rem 0 0;
+  font-weight: 650;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@container airconnect (max-width:900px) {
+  .ac-buffers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container airconnect (max-width:540px) {
+  .ac-root .ac-panel {
+    padding: 0.85rem;
+  }
+  .ac-overview-actions {
+    padding: 0.55rem 0.85rem;
+  }
+  .ac-signal .ac-panel-heading {
+    flex-wrap: wrap;
+  }
+  .ac-path {
+    gap: 0.45rem;
+  }
+  .ac-stage strong,
+  .ac-stage small {
+    font-size: 0.73rem;
+  }
+}
 /* --- workspace ------------------------------------------------------------- */
 
 /*
@@ -898,7 +963,6 @@
   font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .ac-hero-copy h1 {
@@ -908,6 +972,7 @@
   line-height: 1.2;
   margin: 0.14rem 0 0;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ac-hero-copy p {
@@ -1051,6 +1116,9 @@
   font-weight: 620;
 }
 
+.ac-form-grid input {
+  border-style: solid;
+}
 .ac-form-grid input,
 .ac-form-grid button[role='combobox'] {
   background: hsl(var(--surface));
@@ -1059,7 +1127,8 @@
 }
 
 .ac-form-grid p {
-  line-height: 1.35;
+  margin: 0;
+  line-height: 1.45;
 }
 
 .ac-disclosure {
@@ -1201,6 +1270,7 @@
   line-height: 1.2;
   margin: 0;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ac-empty-workspace p {
@@ -1232,56 +1302,6 @@
 }
 
 /* --- footer ---------------------------------------------------------------- */
-
-.ac-footer {
-  align-items: center;
-  background: hsl(var(--surface));
-  border-top: 1px solid hsl(var(--border));
-  /* Argon colours a bare `footer` #aaa for its own page footer, which is
-	 * 2.2:1 on the card. The footer's own controls take the page colour; the
-	 * note on the right sets its own muted tone. */
-  color: hsl(var(--foreground));
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  justify-content: space-between;
-  min-width: 0;
-  padding: 0.7rem 1.25rem;
-}
-
-.ac-footer-left {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.ac-footer-right {
-  align-items: center;
-  color: hsl(var(--muted-foreground));
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.64rem;
-  gap: 0.85rem;
-  justify-content: flex-end;
-}
-
-.ac-footer-note {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.35rem;
-}
-
-.ac-footer-dot {
-  background: hsl(var(--success));
-  border-radius: 50%;
-  height: 6px;
-  width: 6px;
-}
-
-.ac-footer-version {
-  color: hsl(var(--muted-foreground));
-}
 
 /* --- drawer ---------------------------------------------------------------- */
 
@@ -1683,14 +1703,6 @@
   .ac-fact-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .ac-strip {
-    padding: 0 0.9rem;
-  }
-
-  .ac-strip-item {
-    padding: 0.65rem 0.75rem;
-  }
 }
 
 /*
@@ -1766,19 +1778,6 @@
     width: 100%;
   }
 
-  .ac-strip {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ac-strip-item + .ac-strip-item {
-    border-left: 0;
-    border-top: 1px solid hsl(var(--border));
-  }
-
-  .ac-strip-item {
-    padding: 0.55rem 0.35rem;
-  }
-
   .ac-device-hero {
     flex-wrap: wrap;
   }
@@ -1786,18 +1785,28 @@
   .ac-hero-state {
     width: 100%;
   }
-
-  .ac-footer {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .ac-footer-right {
-    justify-content: flex-start;
-  }
 }
 
 @container airconnect (max-width: 460px) {
+  .ac-chrome-bar {
+    gap: 0.6rem;
+  }
+  .ac-overview-actions > span,
+  .ac-hero-state {
+    display: none;
+  }
+  .ac-chrome-actions {
+    justify-content: space-between;
+  }
+  .ac-save-actions {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    gap: 0.4rem;
+  }
+  .ac-save-state {
+    white-space: normal;
+  }
   .ac-brand-lockup span {
     display: none;
   }
@@ -1808,11 +1817,6 @@
 
   .ac-fact-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ac-footer-right {
-    flex-direction: column;
-    gap: 0.2rem;
   }
 }
 

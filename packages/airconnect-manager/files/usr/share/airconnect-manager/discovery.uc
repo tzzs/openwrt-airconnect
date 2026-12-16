@@ -31,7 +31,8 @@ function hasControl(value) {
 
 function now() {
 	let t = clock(true);
-	return t[0] + t[1] / 1000000000;
+	// ucode truncates integer division, so use a floating point divisor.
+	return t[0] + t[1] / 1000000000.0;
 }
 
 // Older ucode on iStoreOS ignores index()'s optional start offset. Search a
@@ -305,6 +306,19 @@ function validInterface(value) {
 	return m != null && length(m[0]) == length(value);
 }
 
+// Only expose the hardware address of a validated renderer on this link.
+// A virtual RAOP prefix and an incomplete ARP entry are not a device MAC.
+const macFor = function(table, iface, address) {
+	for (let line in split(table ?? '', '\n')) {
+		let fields = split(trim(line), /[ \t]+/);
+		if (length(fields) == 6 && fields[0] == address && fields[5] == iface &&
+			(int(fields[2], 16) & 2) && match(fields[3], /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/) &&
+			fields[3] != '00:00:00:00:00:00')
+			return uc(fields[3]);
+	}
+	return null;
+};
+
 const discover = function(address, interfaceName) {
 	if (!privateAddress(address) || type(interfaceName) != 'string' || !validInterface(interfaceName))
 		die('Discovery requires a private IPv4 address and a valid network interface');
@@ -322,15 +336,24 @@ const discover = function(address, interfaceName) {
 		die('Unable to send SSDP search');
 	}
 	let candidates = [], locations = {}, responses = 0, accepted = 0;
-	let searchDeadline = min(deadline, now() + 3);
+	// A single lost Wi-Fi multicast otherwise hides a reachable renderer.
+	// Retry once with enough time for MX:2 inside the original search budget.
+	let searchDeadline = min(deadline, now() + 3), retryAt = now() + 0.65;
 	while (responses < RESPONSE_LIMIT && now() < searchDeadline) {
-		let events = socket.poll(max(1, int((searchDeadline - now()) * 1000)), sock);
+		if (retryAt < searchDeadline && now() >= retryAt) {
+			sock.send(request, 0, { address: '239.255.255.250', port: 1900 });
+			retryAt = searchDeadline;
+		}
+		let events = socket.poll(max(1, int((retryAt - now()) * 1000)), sock);
 		if (events == null) { sock.close(); die('Unable to poll SSDP socket'); }
-		if (!length(events)) break;
+		if (!length(events)) continue;
 		let readable = false;
 		for (let event in events)
 			if (event[1] & socket.POLLIN) readable = true;
-		if (!readable) break;
+		if (!readable) {
+			if (events[0][1]) break;
+			continue;
+		}
 		let peer = {};
 		let response = sock.recv(8193, socket.MSG_DONTWAIT, peer);
 		if (response == null) continue;
@@ -364,4 +387,4 @@ const discover = function(address, interfaceName) {
 	return deduplicate(devices);
 };
 
-export { privateAddress, validateLocation, parseSsdp, parseDescription, deduplicate, discover };
+export { macFor, privateAddress, validateLocation, parseSsdp, parseDescription, deduplicate, discover };

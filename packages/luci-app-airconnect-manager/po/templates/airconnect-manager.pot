@@ -41,11 +41,11 @@ msgstr ""
 msgid "AirBridge"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "AirBridge health overview"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "AirBridge · 隔空音箱"
 msgstr ""
 
@@ -57,7 +57,7 @@ msgstr ""
 msgid "AirPlay bridge"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "AirPlay broadcast"
 msgstr ""
 
@@ -81,6 +81,10 @@ msgstr ""
 msgid "AirPlay name override is active."
 msgstr ""
 
+#: frontend/src/lib/signal.js
+msgid "AirPlay was not confirmed. Run diagnostics again to request a fresh announcement. Check the service log if it persists."
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Another AirConnect instance was detected."
 msgstr ""
@@ -101,6 +105,10 @@ msgstr ""
 msgid "Applying…"
 msgstr ""
 
+#: frontend/src/lib/fields.js
+msgid "Ask running receivers to announce every 90 seconds. This does not restart playback or wake offline speakers."
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "Audio and compatibility"
 msgstr ""
@@ -109,9 +117,14 @@ msgstr ""
 msgid "Audio defaults"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 msgid "Audio format"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Automatic"
 msgstr ""
 
 #: frontend/src/components/chrome.jsx
@@ -135,7 +148,7 @@ msgstr ""
 msgid "Buffer and latency"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "Changes are kept locally until you save."
 msgstr ""
 
@@ -148,11 +161,17 @@ msgid "Changes take effect after Save & Apply. Applying briefly disconnects AirP
 msgstr ""
 
 #: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/components/workspace.jsx
 msgid "Check AirPlay broadcast"
 msgstr ""
 
+#: frontend/src/lib/signal.js
+msgid "Check the bridge, engine and speaker switches, then save and apply."
+msgstr ""
+
 #: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/components/workspace.jsx
 msgid "Checking broadcast"
 msgstr ""
@@ -178,7 +197,7 @@ msgid "Choose which bridge engines are available on this router."
 msgstr ""
 
 #: frontend/src/components/rail.jsx
-#: frontend/src/components/workspace.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Chromecast"
 msgstr ""
@@ -212,7 +231,7 @@ msgstr ""
 msgid "Close settings"
 msgstr ""
 
-#: frontend/src/lib/i18n.js
+#: frontend/src/components/signal.jsx
 msgid "Compatibility"
 msgstr ""
 
@@ -240,6 +259,14 @@ msgstr ""
 msgid "Configure speaker"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
+msgid "Connection diagnostics"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Control response"
+msgstr ""
+
 #: frontend/src/App.jsx
 msgid "Could not load settings. "
 msgstr ""
@@ -255,6 +282,10 @@ msgstr ""
 
 #: frontend/src/components/device.jsx
 msgid "Create a local profile to give it an AirPlay name, set its volume and choose how it bridges audio."
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "DLNA speaker"
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -305,10 +336,15 @@ msgstr ""
 msgid "Discovery error"
 msgstr ""
 
+#: frontend/src/lib/signal.js
+msgid "Discovery failed. Check the LAN interface in Global settings."
+msgstr ""
+
 #: frontend/src/components/rail.jsx
 msgid "Discovery is available"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Discovery is in progress."
 msgstr ""
@@ -337,6 +373,7 @@ msgstr ""
 msgid "Enable an engine to scan"
 msgstr ""
 
+#: frontend/src/components/device.jsx
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 msgid "Enable bridging"
@@ -362,6 +399,10 @@ msgstr ""
 msgid "FLAC can use more CPU. Choose a format supported by your speaker."
 msgstr ""
 
+#: frontend/src/lib/fields.js
+msgid "FLAC · short blocks"
+msgstr ""
+
 #: frontend/src/components/workspace.jsx
 msgid "Find the speakers on your network"
 msgstr ""
@@ -370,7 +411,7 @@ msgstr ""
 msgid "Find your speakers"
 msgstr ""
 
-#: frontend/src/lib/fields.js
+#: frontend/src/lib/i18n.js
 msgid "Format: 1000:2000. Lower values may cause audio dropouts."
 msgstr ""
 
@@ -384,6 +425,10 @@ msgstr ""
 
 #: frontend/src/components/workspace.jsx
 msgid "Global settings"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "HTTP silence"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -412,6 +457,7 @@ msgid "IP address"
 msgstr ""
 
 #: frontend/src/App.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
@@ -424,6 +470,10 @@ msgstr ""
 
 #: frontend/src/lib/fields.js
 msgid "LAN interface"
+msgstr ""
+
+#: frontend/src/components/device.jsx
+msgid "Last IP address"
 msgstr ""
 
 #: frontend/src/lib/presentation.js
@@ -502,6 +552,14 @@ msgstr ""
 msgid "Logs are loaded only when requested."
 msgstr ""
 
+#: frontend/src/components/signal.jsx
+msgid "Low latency"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Low latency removes startup silence and shortens FLAC blocks. Pause depends on the sender and speaker. Use Compatibility if audio drops out."
+msgstr ""
+
 #: frontend/src/lib/i18n.js
 msgid "Manager version"
 msgstr ""
@@ -530,7 +588,11 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/signal.js
+msgid "No DLNA reply. Check speaker power, Wi-Fi and client isolation. Scan again after reconnecting."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
 msgid "No engine"
 msgstr ""
 
@@ -582,6 +644,7 @@ msgstr ""
 msgid "Not saved — check settings"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/fields.js
 msgid "Off (0)"
 msgstr ""
@@ -590,6 +653,7 @@ msgstr ""
 msgid "Older log lines were omitted."
 msgstr ""
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/fields.js
 msgid "On (1)"
 msgstr ""
@@ -610,9 +674,22 @@ msgstr ""
 msgid "Playback"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
+#: frontend/src/components/signal.jsx
+msgid "Playback buffer"
+msgstr ""
+
 #: frontend/src/components/device.jsx
 #: frontend/src/lib/presentation.js
 msgid "Playing"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "RTP buffer"
+msgstr ""
+
+#: frontend/src/lib/fields.js
+msgid "RTP buffer and HTTP silence in ms. Try 500:0 for less delay or 1000:2000 for compatibility."
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -631,9 +708,17 @@ msgstr ""
 msgid "Recent logs"
 msgstr ""
 
+#: frontend/src/lib/fields.js
+msgid "Refresh AirPlay announcements"
+msgstr ""
+
 #: frontend/src/components/chrome.jsx
 #: frontend/src/components/chrome.jsx
 msgid "Refresh status"
+msgstr ""
+
+#: frontend/src/lib/signal.js
+msgid "Refresh status to check whether the bridge is running."
 msgstr ""
 
 #: frontend/src/lib/rules.js
@@ -661,6 +746,14 @@ msgstr ""
 
 #: frontend/src/lib/i18n.js
 msgid "Restart service"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Run diagnostics"
+msgstr ""
+
+#: frontend/src/lib/signal.js
+msgid "Run diagnostics to check discovery and AirPlay on this interface."
 msgstr ""
 
 #: frontend/src/lib/presentation.js
@@ -693,6 +786,7 @@ msgstr ""
 
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/components/workspace.jsx
 msgid "Scanning speakers"
 msgstr ""
@@ -768,6 +862,10 @@ msgstr ""
 msgid "Signal report"
 msgstr ""
 
+#: frontend/src/components/device.jsx
+msgid "Speaker MAC"
+msgstr ""
+
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/workspace.jsx
@@ -788,6 +886,10 @@ msgstr ""
 
 #: frontend/src/lib/i18n.js
 msgid "Start service"
+msgstr ""
+
+#: frontend/src/lib/signal.js
+msgid "Start the engine in Service status, then run diagnostics again."
 msgstr ""
 
 #: frontend/src/App.jsx
@@ -830,6 +932,10 @@ msgstr ""
 msgid "The log response was invalid."
 msgstr ""
 
+#: frontend/src/lib/signal.js
+msgid "The router advertised this receiver. If it is missing on iPhone, check Wi-Fi isolation and multicast forwarding."
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "The settings you are most likely to change."
 msgstr ""
@@ -838,11 +944,15 @@ msgstr ""
 msgid "This speaker is discovered"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
+msgid "Time to read the speaker state, including router overhead. Audio delay is not measured."
+msgstr ""
+
 #: frontend/src/lib/i18n.js
 msgid "Turn on a discovery engine in Settings, then scan. Keep your speaker online on the same LAN and enable DLNA when required."
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "UPnP"
 msgstr ""
 
@@ -874,6 +984,7 @@ msgstr ""
 #: frontend/src/components/chrome.jsx
 #: frontend/src/components/device.jsx
 #: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
@@ -933,7 +1044,7 @@ msgstr ""
 msgid "Validating…"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "Version unknown"
 msgstr ""
 
@@ -949,10 +1060,10 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "discovery engine"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "speakers discovered"
 msgstr ""

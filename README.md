@@ -28,6 +28,18 @@ The first supported target is OpenWrt/iStoreOS 25.12 on `aarch64_generic`.
 
 See the [Migration Guide](docs/MIGRATION.zh-CN.md) before replacing a legacy installation. Release steps and remaining checks are in the [Release and Installation Guide](docs/RELEASE.zh-CN.md).
 
+## AirPlay discovery and playback delay
+
+Select a speaker in LuCI and choose **Run diagnostics**. Use **Scan for speakers** on first setup. Check DLNA discovery, engine state and the router's AirPlay announcement separately. A normal status refresh reads cached observations.
+
+- If DLNA discovery fails, check speaker Wi-Fi and client isolation. Configured speakers can retain their last known address for up to 24 hours after a missed scan. Search by IP or MAC. An AirPlay instance ID can be synthetic.
+- If the engine is running, diagnostics requests another announcement. For intermittent visibility, enable **Refresh AirPlay announcements** in global settings. This optional worker asks local engines to announce existing receivers about every 90 seconds. It cannot reconnect an offline speaker.
+- If a local announcement is visible but the phone cannot see it, check multicast forwarding on the phone's Wi-Fi network.
+
+For a UPnP speaker, select **Low latency**, save and apply, then reconnect AirPlay. The preset uses `500:0`, `flac:0/1152` and FLUSH to remove leading HTTP silence and shorten FLAC blocks while keeping volume limits. Choose **Compatibility** or **Inherit global setting** if playback breaks up.
+
+Control response measures the playback state query including router overhead, for up to four eligible speakers per scan. Samples expire after five minutes. Audible start and pause also depend on sender and renderer buffering. A delay below 500 ms is not guaranteed. See [AirConnect latency parameters](https://github.com/philippe44/AirConnect/blob/1.12.4/README.md#latency-parameters-explained).
+
 ## Installation
 
 For OpenWrt/iStoreOS 25.12 on `aarch64_generic`, add the project's test repository and install the single user-facing LuCI package:

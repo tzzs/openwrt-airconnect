@@ -115,7 +115,7 @@ function codec(value, path) {
 	let flac = match(value, /^flac:[0-9]$/);
 	// `$` matches before a trailing newline in ucode, so confirm the match
 	// consumed the whole value before trusting it.
-	if (value == 'wav' || value == 'pcm' || value == 'flac' ||
+	if (value == 'wav' || value == 'pcm' || value == 'flac' || value == 'flac:0/1152' ||
 		(flac && length(flac[0]) == length(value)))
 		return value;
 	let parts = match(value, /^(mp3|aac)(:([1-9][0-9]{1,2}))?$/);
@@ -126,7 +126,7 @@ function codec(value, path) {
 		if (rate >= (parts[1] == 'mp3' ? 32 : 16) && rate <= 320)
 			return value;
 	}
-	invalid(path, 'use wav, pcm (UPnP), flac[:0..9], mp3[:32..320] or aac[:16..320]');
+	invalid(path, 'use wav, pcm (UPnP), flac[:0..9], flac:0/1152, mp3[:32..320] or aac[:16..320]');
 }
 
 function latency(value, path) {
@@ -201,6 +201,7 @@ const normalizeConfig = function(input) {
 		enabled: boolean(option(source, 'enabled', '0'), 'main.enabled'),
 		interface: option(source, 'interface', 'br-lan'),
 		airupnp: boolean(option(source, 'airupnp', '1'), 'main.airupnp'),
+		refresh_mdns: boolean(option(source, 'refresh_mdns', '0'), 'main.refresh_mdns'),
 		aircast: boolean(option(source, 'aircast', '0'), 'main.aircast'),
 		codec: codec(option(source, 'codec', 'flac'), 'main.codec'),
 		latency: latency(option(source, 'latency', '1000:2000'), 'main.latency'),
