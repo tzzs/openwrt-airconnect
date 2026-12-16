@@ -241,17 +241,18 @@ check_release_tokens() {
 	# Check every reference, including multiple references on the same line.
 	awk '
 	{
+		if ($0 ~ /secrets[[:space:]]*\[/) exit 1
 		while (match($0, /secrets[.][[:alnum:]_]+/)) {
 			if (substr($0, RSTART, RLENGTH) != "secrets.GITHUB_TOKEN") exit 1
 			found=1
 			$0=substr($0, RSTART+RLENGTH)
 		}
-		if ($0 ~ /secrets[[:space:]]*\[/) exit 1
 	}
 	END { if (!found) exit 1 }'
 }
 if check_release_tokens <.github/workflows/release.yml &&
-	! printf '%s\n' 'secrets.GITHUB_TOKEN secrets.DUMMY_TOKEN' | check_release_tokens; then
+	! printf '%s\n' 'secrets.GITHUB_TOKEN secrets.DUMMY_TOKEN' | check_release_tokens &&
+	! printf '%s\n' 'secrets["DUMMY"] secrets.GITHUB_TOKEN' | check_release_tokens; then
 	ok 'release.yml uses no secret other than GITHUB_TOKEN'
 else
 	no 'release.yml uses no secret other than GITHUB_TOKEN' 'missing or unexpected token'
