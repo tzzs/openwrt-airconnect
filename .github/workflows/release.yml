@@ -382,6 +382,11 @@ jobs:
               test -e "$GITHUB_WORKSPACE/unpacked/$path" || {
                 echo "$path missing from $apk"; exit 1; }
             done
+            # Check the final APK. CssTidy can silently discard @container
+            # conditions even when the bundle exists and the build succeeds.
+            vite_css="$GITHUB_WORKSPACE/packages/luci-app-airconnect-manager/htdocs/luci-static/resources/airbridge/app.css"
+            grep -Fq '@container airconnect' "$vite_css"
+            cmp "$vite_css" "$GITHUB_WORKSPACE/unpacked/www/luci-static/resources/airbridge/app.css"
           done
           for apk in luci-i18n-airconnect-manager-zh-cn-*.apk; do
             unpack "$apk"

@@ -15,6 +15,9 @@ PKG_RELEASE:=1
 LUCI_TITLE:=AirBridge · 隔空音箱
 LUCI_DEPENDS:=+airconnect-manager +luci-base
 LUCI_PKGARCH:=all
+# Vite already minifies app.css. CssTidy strips @container conditions
+# and applies the phone layout to the desktop workspace.
+LUCI_MINIFY_CSS:=0
 PKG_LICENSE:=MIT
 
 # The luci feed is installed into package/feeds/luci, so from this package's
