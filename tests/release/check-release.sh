@@ -534,13 +534,23 @@ done
 # the page loads.
 for path in usr/share/luci/menu.d/luci-app-airconnect-manager.json \
 	usr/share/rpcd/acl.d/luci-app-airconnect-manager.json \
-	www/luci-static/resources/airbridge/app.js; do
+	www/luci-static/resources/airbridge/app.js \
+	www/luci-static/resources/airbridge/app.css; do
 	if grep -q "$path" .github/workflows/release.yml; then
 		ok "release.yml asserts $path is in the LuCI APK"
 	else
 		no "release.yml asserts $path is in the LuCI APK" 'not checked'
 	fi
 done
+
+# The SDK's second CSS pass used to discard all @container conditions.
+if awk '/^LUCI_MINIFY_CSS:=0$/ { keep=1 }
+        /^include .*luci\.mk$/ { exit !keep }' packages/luci-app-airconnect-manager/Makefile &&
+	grep -Fq 'cmp "$vite_css" "$GITHUB_WORKSPACE/unpacked/www/luci-static/resources/airbridge/app.css"' .github/workflows/release.yml; then
+	ok 'the release preserves the Vite stylesheet through APK packaging'
+else
+	no 'the release preserves the Vite stylesheet through APK packaging' 'disable CssTidy and compare the extracted bundle'
+fi
 
 # The generated translation package carries the compiled catalogue and the
 # uci-defaults entry that registers the language.
