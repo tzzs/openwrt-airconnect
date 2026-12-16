@@ -203,8 +203,9 @@ docker ps --format '{{.Names}}|{{.Image}}'
 
 ### 2. 扫描能找到预期的音箱
 
-在 LuCI 页面（AirBridge 管理 → 诊断）点“重新扫描”，或通过 RPC 触发。对照预检第 5 步记录的
-名单：数量与名字都要对得上。
+启用 UPnP 后，在 LuCI 的 AirBridge 管理页面点击“扫描音箱”，对照预检名单核对设备数量和名称。
+
+仅启用 Chromecast 时，Cast 引擎自行发现音箱。页面上的“检查 AirPlay 广播”只检查广播，不会扫描 DLNA 设备或更新它们的发现时间。请在服务状态中查看 Chromecast 的广播结果，再到 iOS 的 AirPlay 菜单核实音箱。
 
 扫描为空时**不要**先改防火墙、DNS 或关掉隔离；先确认音箱在线、与路由器在同一网段、DLNA/UPnP
 开启。扫描结果按 UDN 去重，同一台音箱不会因为换了 IP 出现两次。
@@ -228,11 +229,11 @@ sh /path/to/scripts/migrate-legacy.sh --rollback
 
 `--rollback` 会：
 
-1. 若新服务在运行，先 `stop` 它（绝不让两套同时广播）；
+1. 校验备份和文件权限，检查需要恢复的旧服务脚本与容器，预先写好待恢复的配置。预检失败会保留新服务的运行状态。全部就绪后才停止新服务；
 2. 按 `manifest.txt` 恢复 `/etc/config/airconnect` 与 `/etc/config/airconnect-manager` 的**原始
    字节**与原权限位；
 3. 旧服务原本开机启用则 `enable`，原本在运行则 `start`；
-4. 把备份目录标记为 `rolled-back`（目录本身保留，供审计）。
+4. 重新启动原先运行的旧容器，成功后把备份目录标记为 `rolled-back`（目录本身保留，供审计）。
 
 `--rollback` 是幂等的：没有待回退的备份时打印 `nothing to roll back` 并以 0 退出；重复执行不会
 再次改动文件。若某一步失败（例如旧包已被卸载），它**不会**标记为已回退，修正后可以重跑。
