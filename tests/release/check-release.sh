@@ -178,9 +178,14 @@ fi
 # Pages, or OIDC write permission.
 if python3 - <<'PY'
 from pathlib import Path
+import re
 text = Path('.github/workflows/release.yml').read_text()
 start = text.index('  build:\n')
-end = text.index('\n  upload-release:\n', start)
+# Slice the job by its own boundary (the next two-space job key) instead of by
+# a neighbouring job's name: unrelated jobs are inserted between them over time.
+rest = text[start + len('  build:\n'):]
+next_job = re.search(r'\n  [A-Za-z0-9_-]+:\n', rest)
+end = start + len('  build:\n') + (next_job.start() + 1 if next_job else len(rest))
 block = text[start:end]
 assert '    permissions:\n' in block
 assert '      contents: read' in block
