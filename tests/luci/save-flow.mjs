@@ -167,3 +167,38 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   assert.match(doc.body.textContent, /Last update/);
   assert.doesNotMatch(doc.body.textContent, /Service running/);
 });
+
+test('development preview mounts the built frontend and applies only to the mock backend', async (t) => {
+  const preview = (name) => readFileSync(new URL('../../dev/' + name, import.meta.url), 'utf8');
+  const dom = new JSDOM(preview('index.html'), {
+    url: 'https://preview.invalid/dev/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  });
+  const w = dom.window,
+    doc = w.document;
+  t.after(() => {
+    w.airconnectDemo?.view.unmount();
+    w.close();
+  });
+  w.structuredClone = structuredClone;
+  w.localStorage.setItem('airconnect.lang', 'en');
+  const base = '/packages/luci-app-airconnect-manager/htdocs/luci-static/resources/airbridge/app';
+  assert.equal(doc.querySelector('link[rel=stylesheet]').getAttribute('href'), base + '.css');
+  assert.deepEqual(
+    [...doc.scripts].map((s) => s.getAttribute('src')),
+    [base + '.js', 'luci-preview.js'],
+  );
+  w.eval(bundle);
+  w.eval(preview('luci-preview.js'));
+  await until(() => doc.body.textContent.includes('Example living room speaker'));
+  (
+    await until(() =>
+      [...doc.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === 'Save and apply' && !b.disabled,
+      ),
+    )
+  ).click();
+  await until(() => doc.querySelector('#notices').textContent.includes('Demo apply confirmed'));
+  assert.equal(w.airconnectDemo.calls.validate, 1);
+});

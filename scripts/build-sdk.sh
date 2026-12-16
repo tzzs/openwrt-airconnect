@@ -70,6 +70,8 @@ inside the SDK toolchain directory, never on the router.
                       in this project uses either engine.
   --help, -h          show this message
 
+The LuCI package also requires Node.js and npm. Run npm ci under its
+frontend/ first for offline builds, or this script will install it on demand.
 Requires an already-prepared SDK:
   * the packages, luci and base feeds present. When they are not yet installed
     into <sdk>/package/feeds/, this script runs \`./scripts/feeds install -a\`
@@ -253,8 +255,8 @@ copy_package() {
 	mkdir -p "${sdk}/package"
 	(
 		cd "${root}/packages" || exit 1
-		COPYFILE_DISABLE=1 bsdtar -cf - --exclude '._*' "${name}" 2>/dev/null ||
-			COPYFILE_DISABLE=1 tar -cf - --exclude '._*' "${name}"
+		COPYFILE_DISABLE=1 bsdtar -cf - --exclude '._*' --exclude node_modules "${name}" 2>/dev/null ||
+			COPYFILE_DISABLE=1 tar -cf - --exclude '._*' --exclude node_modules "${name}"
 	) | (
 		cd "${sdk}/package" || exit 1
 		tar xf -
@@ -264,6 +266,22 @@ copy_package() {
 }
 
 translation_parent='luci-app-airconnect-manager'
+case " ${packages} " in
+	*" ${translation_parent} "* | *' luci-i18n-airconnect-manager-zh-cn '*)
+		frontend="$root/packages/$translation_parent/frontend"
+		bundle="$root/packages/$translation_parent/htdocs/luci-static/resources/airbridge"
+		(
+			cd "$frontend" || exit 1
+			if [ ! -x node_modules/.bin/vite ]; then
+				npm ci || exit 1
+			fi
+			npm run build
+		) || fail 'could not build the LuCI frontend' 2
+		for asset in app.js app.css; do
+			[ -s "$bundle/$asset" ] || fail "missing LuCI asset: $asset" 2
+		done
+		;;
+esac
 case " ${packages} " in
 	*' luci-i18n-airconnect-manager-zh-cn '*)
 		case " ${packages} " in

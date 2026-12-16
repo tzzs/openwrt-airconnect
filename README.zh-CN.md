@@ -20,7 +20,7 @@ AirBridge 使用独立 Git 历史，不基于 `sbwml/luci-app-airconnect` 的 fo
 
 - 引擎、管理层和 LuCI 包已实现；四个 APK（含中文翻译包）已用本地 SDK 构建，并在 iStoreOS 25.12.5 / aarch64 设备通过 `apk add` 安装验证。
 - 已在参考路由器完成旧服务迁移与切换。新服务运行并设为开机自启；rpcd 方法、扫描和登录态 LuCI 页面渲染已验证。S4 确认中文翻译、三个页面标签及状态展示正常。
-- 主机测试与 PR CI 已通过。Release/Pages 的远程发布尚无成功运行记录，仓库 APK 源也尚未签名。
+- 主机测试与 PR CI 已通过。[APK 和 Pages 已成功发布](https://github.com/tzzs/openwrt-airconnect/actions/runs/49399558458)，APK 源签名与 Windows 正式发布仍需独立验证。
 - 尚待验证：真实音箱发现、播放和音量行为；路由器性能；升级后保留配置；迁移回退演练；LuCI 保存、应用和重置。验证时所在网段没有可发现的 UPnP/DLNA 音箱。
 - 目前只构建并测试了 `aarch64_generic`；`x86_64` 和 OpenWrt 24.10/IPK 暂未启用。
 
@@ -67,8 +67,12 @@ bash scripts/build-local.sh
 npm ci
 npm run lint
 npm run format:check
+npm --prefix packages/luci-app-airconnect-manager/frontend ci
+npm --prefix packages/luci-app-airconnect-manager/frontend run build
 npm test
 ```
+
+修改界面后请在前端目录重新运行 `npm run build`。要预览模拟设备，可在本机以仓库根目录启动静态服务器，打开 `/dev/`。主机测试需要的 `ucode` 版本和安装方法见 `scripts/run-tests.sh`。
 
 `npm run format` 会按配置自动整理格式。Shell 检查需要本机安装 `shellcheck` 和 `shfmt`；CI 会自动安装对应工具。
 
