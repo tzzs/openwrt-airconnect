@@ -391,7 +391,7 @@ jobs:
       - name: Download the Windows package
         uses: actions/download-artifact@v4
         with:
-          name: airbridge-windows-x64
+          name: airbridge-windows-x86
           path: dist
 
       - name: Upload the package to the release
@@ -401,7 +401,7 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           set -eu
-          gh release upload "$TAG" dist/airbridge-windows-x64.zip --clobber
+          gh release upload "$TAG" dist/airbridge-windows-x86.zip --clobber
 
   upload-release:
     name: upload release packages

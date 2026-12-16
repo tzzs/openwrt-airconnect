@@ -10,9 +10,9 @@
 // itself against the real archive, not mocked here.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, parse, join } from 'node:path';
 import { test } from 'node:test';
 
 import {
@@ -106,4 +106,82 @@ test('sha256File hashes the file contents', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+import { publish } from '../../apps/windows/output.mjs';
+
+test('codec ranges match the renderer, including the lower limits', () => {
+  for (const codec of ['mp3:31', 'mp3:321', 'mp3:999', 'aac:10', 'aac:321', 'flac:10']) {
+    assert.throws(() => renderConfig('upnp', { codec }), /invalid codec/);
+  }
+  for (const codec of ['mp3:32', 'mp3:320', 'aac:16', 'aac:320', 'flac:0', 'flac:9']) {
+    assert.ok(renderConfig('cast', { codec }).includes('>' + codec + '<'));
+  }
+});
+
+test('publishing refuses unmanaged files, links, roots and ancestors', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'airbridge-output-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const output = join(root, 'output');
+  mkdirSync(output);
+  writeFileSync(join(output, 'keep'), 'mine');
+  const link = join(root, 'link');
+  symlinkSync(output, link, 'junction');
+  for (const path of [output, link, process.cwd(), dirname(process.cwd()), parse(root).root]) {
+    assert.throws(
+      () => publish(path, ['a'], () => assert.fail('unsafe build')),
+      /Unsafe output|Refusing/,
+    );
+  }
+  assert.equal(readFileSync(join(output, 'keep'), 'utf8'), 'mine');
+});
+
+test('rebuild preserves edited packages and the last complete build after failure', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'airbridge-output-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const output = join(root, 'a package');
+  const build = (fn) => publish(output, ['a', 'b'], fn);
+  const write = (value) => (dir) => {
+    writeFileSync(join(dir, 'a'), value);
+    writeFileSync(join(dir, 'b'), value);
+  };
+  build(write('first'));
+  build(write('last'));
+  assert.throws(
+    () =>
+      build(() => {
+        throw new Error('unzip failed');
+      }),
+    /unzip failed/,
+  );
+  assert.throws(() => build((dir) => writeFileSync(join(dir, 'a'), 'partial')), /ENOENT/);
+  assert.throws(() => build(write('')), /empty package file/);
+  assert.equal(readFileSync(join(output, 'b'), 'utf8'), 'last');
+  writeFileSync(join(output, 'a'), 'manual edit');
+  assert.throws(() => build(write('bad')), /Refusing/);
+  assert.equal(readFileSync(join(output, 'a'), 'utf8'), 'manual edit');
+  writeFileSync(join(output, 'a'), 'last');
+  writeFileSync(join(output, 'unrelated'), 'mine');
+  assert.throws(() => build(write('bad')), /Refusing/);
+  assert.equal(readFileSync(join(output, 'unrelated'), 'utf8'), 'mine');
+});
+
+test('release consumes the tested x86 zip independently of APK uploads', () => {
+  const read = (path) =>
+    readFileSync(new URL('../../.github/workflows/' + path + '.yml', import.meta.url), 'utf8');
+  const windows = read('windows'),
+    release = read('release');
+  const job = (name) => release.split('\n  ' + name + ':\n')[1].split(/\n {2}[\w-]+:\n/)[0];
+  assert.match(windows, /workflow_call:/);
+  assert.match(windows, /shell: powershell\s+run: \|\s+Expand-Archive/);
+  assert.match(windows, /name: airbridge-windows-x86\s+path: dist\/airbridge-windows-x86\.zip/);
+  assert.match(job('windows-build'), /uses: \.\/\.github\/workflows\/windows\.yml/);
+  const upload = job('upload-windows-release');
+  assert.match(upload, /needs: \[release-please, windows-build\]/);
+  assert.match(upload, /needs.windows-build.result == 'success'/);
+  assert.match(upload, /name: airbridge-windows-x86\s+path: dist/);
+  assert.match(upload, /needs.release-please.outputs.tag_name/);
+  assert.match(upload, /gh release upload "\$TAG" dist\/airbridge-windows-x86.zip/);
+  assert.match(job('upload-release'), /needs: \[release-please, build\]/);
+  assert.doesNotMatch(job('upload-release'), /needs: .*windows/);
 });

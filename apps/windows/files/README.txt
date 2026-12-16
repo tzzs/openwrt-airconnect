@@ -1,69 +1,52 @@
-AirBridge for Windows - AirPlay 桥接测试包
-==========================================
+AirBridge for Windows x86 · 隔空音箱
+=====================================
 
-把 AirPlay 音频桥接给局域网里的 UPnP/DLNA 音箱或 Chromecast 设备。
-本包是测试版，不含安装程序，解压即可运行。
+将 AirPlay 1 音频桥接到同一局域网内的 DLNA 或 Chromecast 音箱。
+电脑声卡不会播放。暂不支持视频或 AirPlay 2 分组。
 
-
-快速开始
+首次运行
 --------
 
-1. 解压到一个固定目录，例如 C:\AirBridge。路径里有空格也可以。
-2. 双击 AirBridge.cmd，或在 PowerShell 中执行：
+1. 将 ZIP 解压到固定的可写目录，例如 C:\AirBridge，路径可以包含空格。
+2. 两个引擎都需要 Microsoft Visual C++ v14 运行库的 x86 版。
+   即使使用 64 位 Windows，也要安装 x86 版。缺失时请使用微软安装程序
+   https://aka.ms/vs/17/release/vc_redist.x86.exe
+3. 双击 AirBridge.cmd 启动 UPnP，或在解压目录的 PowerShell 中执行
+	.\AirBridge.cmd start -Engine cast
+4. 如弹出防火墙提示，仅允许需要的专用网络。在 iPhone、iPad 或 Mac
+   的 AirPlay 菜单中选择桥接后的音箱，播放一首歌。日志保存在 logs\。
 
-     .\AirBridge.cmd status
-     .\AirBridge.cmd start
-     .\AirBridge.cmd stop
+常用命令
+--------
 
-   默认启动 UPnP/DLNA 引擎；Chromecast 用 -Engine cast。
+	.\AirBridge.cmd test
+	.\AirBridge.cmd status
+	.\AirBridge.cmd stop
+	.\AirBridge.cmd stop -Engine cast
 
-3. 启动后，在 iPhone/iPad/Mac 的 AirPlay 菜单里选择新出现的音箱。
-   音箱名字来自被桥接的 DLNA/Chromecast 设备，末尾带一个 "+"。
+配置在 config\airupnp.xml 和 config\aircast.xml，编辑后停止并重新启动对应引擎。
+例如 UPnP 可设置 <max_volume>80</max_volume>。PCM 只适用于 UPnP。
 
-4. 日志在 logs\ 目录，配置在 config\airupnp.xml 与 config\aircast.xml。
+登录自启
+--------
 
+	.\AirBridge.cmd install
+	.\AirBridge.cmd install -Engine cast
+	.\AirBridge.cmd install -Firewall
 
-开机自动启动
-------------
+任务按用户、解压目录及引擎区分，仅在该用户登录时启动。
+-Firewall 为所选引擎添加专用网络入站规则，需要管理员权限。
+移动目录前在原位置卸载。创建过防火墙规则时使用同一用户的管理员窗口卸载。
 
-     .\AirBridge.cmd install
-     .\AirBridge.cmd install -Firewall    # 同时添加入站防火墙规则（需管理员）
+	.\AirBridge.cmd uninstall -Engine cast
+	.\AirBridge.cmd uninstall
 
-安装的是「登录时启动」的计划任务，不需要管理员权限。
+最后一条命令停止本目录的两个引擎并清理各自的任务和规则，保留设置及日志。
+旧测试包使用全局 AirBridge 任务，请先用旧包停止并卸载，检查并清理指向旧目录的规则。
 
-第一次运行如果 Windows 弹出防火墙提示，请允许「专用网络」。
-upnp 与 cast 引擎需要接收来自手机的多组端口；按程序放行即可。
-卸载：
+许可与来源
+----------
 
-     .\AirBridge.cmd uninstall
-
-
-配置
-----
-
-config\airupnp.xml 是引擎配置。常用项：
-
-     <codec>flac</codec>          flac | wav | pcm | mp3:192 | aac:128
-     <latency>1000:2000</latency>  播放缓冲，声音断续时调大
-     <max_volume>100</max_volume>
-
-修改后执行 stop 再 start。完整参数见上游 README：
-https://github.com/philippe44/AirConnect
-
-
-限制
-----
-
-- AirPlay 1（RAOP）：手机、Mac、iTunes 可用；不支持 AirPlay 2 的分组语义。
-- 只做「桥」：它把声音送到网络音箱，不会让电脑自己的声卡出声。
-- 需要与音箱在同一局域网，且音箱本身可被 UPnP/DLNA 或 Chromecast 发现。
-- 某些音箱的缓冲很大，切换歌曲会有几秒延迟，这是 AirConnect 的已知行为。
-- 不支持视频；音频与视频不同步。
-
-
-许可
-----
-
-本包的脚本由 AirBridge 项目提供，MIT 许可。bin\ 中的引擎二进制由上游
-philippe44/AirConnect 构建，含第三方组件；完整许可见 UPSTREAM-LICENSE
-与 THIRD-PARTY-NOTICES。
+本项目脚本的 MIT 许可见 LICENSE。上游声明见 UPSTREAM-LICENSE。
+Windows 引擎来源、依赖、许可文本和已知声明差异见 THIRD-PARTY-NOTICES。
+归档版本和校验值见 VERSION.txt，初始文件摘要见 AIRBRIDGE.SHA256。

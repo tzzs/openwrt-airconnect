@@ -1,100 +1,35 @@
-# AirBridge for Windows
+# AirBridge for Windows x86
 
-在 Windows 上运行 AirConnect 的测试包，以及它的构建与测试方式。
+Windows 10/11 测试包将 AirPlay 1 音频桥接到同一局域网的 UPnP/DLNA 或 Chromecast 音箱。电脑本身不输出声音。分组、中心和 WASAPI 见[架构设计](../../docs/ARCHITECTURE.zh-CN.md)。
 
-它把 AirPlay 音频桥接给局域网里的 UPnP/DLNA 音箱或 Chromecast 设备。它**不是** Windows 上的 AirPlay 播放器：电脑自己的声卡不会出声。产品层面的设计（统一管理中心、分组、Agent）见[架构文档](../../docs/ARCHITECTURE.zh-CN.md)。
+## 下载与启动
 
-## 包内容
+从 Windows package 工作流下载 `airbridge-windows-x86`，解开 artifact 和其中的 ZIP。正式发版时 `release.yml` 会将同一个 ZIP 附加到 Release。选择固定可写目录，双击 `AirBridge.cmd` 启动 UPnP。切换到 Chromecast、安装登录任务和卸载的步骤见[随包说明](files/README.txt)。
 
-解压后的目录：
+两个 `-static.exe` 均为 x86 PE32，仍直接导入 `VCRUNTIME140.dll`。在 64 位 Windows 上也需要 [Microsoft Visual C++ v14 的 x86 运行库](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。程序只检查依赖并提供[微软安装地址](https://aka.ms/vs/17/release/vc_redist.x86.exe)，不会自动安装系统组件。
 
-```
-AirBridge.cmd            双击入口，参数透传
-AirBridge.ps1            命令行（start/stop/status/install/uninstall/test）
-AirBridge.Core.psm1      全部逻辑，供 CLI 和测试复用
-bin/airupnp-static.exe    UPnP/DLNA 引擎
-bin/aircast-static.exe    Chromecast 引擎
-config/airupnp.xml       引擎配置（编码、缓冲、音量）
-config/aircast.xml
-README.txt               给最终用户的使用说明
-VERSION.txt              本包与上游版本、上游归档校验和
-UPSTREAM-LICENSE         AirConnect 上游许可
-THIRD-PARTY-NOTICES      静态链接的第三方组件清单
-```
-
-使用上游的 `-static.exe` 版本：动态版需要 VC++ 运行库和两个 DLL，静态版自带依赖，解压即用。
-
-## 拿到现成的包
-
-每次 push / PR 都会运行 `Windows package` 工作流，在 `windows-latest` 上组装、测试并做启动冒烟测试：
-
-1. 打开仓库的 **Actions → Windows package**；
-2. 选一次成功的运行；
-3. 下载 **airbridge-windows-x64** artifact（zip）；
-4. 解压到 Windows 上，双击 `AirBridge.cmd`。
-
-发布时，`release.yml` 会调用同一个工作流，并把 zip 附加到 GitHub Release。
-
-## 在 Windows 上使用
-
-```powershell
-.\AirBridge.cmd status
-.\AirBridge.cmd start                  # UPnP/DLNA
-.\AirBridge.cmd start -Engine cast     # Chromecast
-.\AirBridge.cmd stop
-.\AirBridge.cmd install -Firewall      # 登录自启 + 防火墙规则（防火墙需管理员）
-```
-
-日志在 `logs\`，PID 在 `run\`。第一次运行若弹出防火墙提示，请允许“专用网络”。
+`AirBridge.cmd test` 检查运行库、入口、两个 EXE、配置 XML、许可文件以及不可编辑文件的 SHA-256。XML 可自行修改。`install` 按当前用户、路径和引擎创建任务，`-Firewall` 只影响本次选定的程序和专用网络。移动或升级前请先卸载旧目录的任务和规则。
 
 ## 本地构建
 
-只需要 Node.js（不使用第三方 npm 包）：
+依赖 Node.js 20+、支持 ZIP 的 bsdtar（Windows 和 macOS 自带的 tar）或 unzip。Windows 脚本使用系统自带的 Windows PowerShell 5.1。无需额外 npm 包。
 
-```bash
+```sh
 node apps/windows/assemble.mjs --output dist/windows
-```
-
-脚本会从 `packages/airconnect-engine/Makefile` 读取上游版本与 SHA-256（单一事实来源），下载归档到 `.cache/`（已有则复用），校验后解压。压缩包：
-
-```bash
-# macOS / Linux
-(cd dist/windows && zip -r ../airbridge-windows-x64.zip .)
-```
-
-```powershell
-# Windows
-Compress-Archive -Path dist/windows/* -DestinationPath dist/airbridge-windows-x64.zip -Force
-```
-
-## 测试
-
-主机端（任何平台）：
-
-```bash
 node tests/windows/assemble.test.mjs
-npm test          # 也会发现 tests/windows/*.mjs
 ```
 
-PowerShell 端（Windows，或其它平台安装了 PowerShell 7 + Pester）：
+构建器读取 `packages/airconnect-engine/Makefile` 的固定归档与 SHA-256，复用 `.cache/`，也可用 `--archive` 指定已下载的归档。它先在同级临时目录构建，拒绝替换有额外文件、符号链接、手动修改或来源不明的目录。旧格式输出请改用新的空目录。`layout.json` 是启动器和构建器共用的包布局。
 
 ```powershell
 pwsh tests/windows/run-pester.ps1 -PackageDir dist/windows
+Compress-Archive -Path dist/windows/* -DestinationPath dist/airbridge-windows-x86.zip -Force
 ```
 
-`-PackageDir` 会启用集成检查（包内文件齐全、引擎 XML 可解析）。CI 还会从 zip 解压后启动引擎 8 秒，确认它在真实 Windows 上能加载运行。
+## 验收与发布
 
-## 设计说明
+CI 以 PowerShell 5.1 解析脚本，用 Pester 测试模块，再从解压后的含空格路径通过 CMD 和 powershell.exe 检查默认启动、Cast 启动、状态、日志和停止。两个引擎各观察 8 秒。Windows 上传和 APK 上传相互独立。
 
-- **上游固定版本只写在 Makefile 里。** `assemble.mjs` 解析 `PKG_VERSION` / `PKG_SOURCE` / `PKG_SOURCE_URL` / `PKG_HASH`，不复制这些常量。
-- **校验先于解压。** SHA-256 不匹配就直接失败，不会把错误二进制打进包。
-- **PowerShell 5.1 兼容。** Windows 10/11 自带 5.1，包不能要求用户先装 PowerShell 7。CI 在 Windows 上解析并运行这些脚本。
-- **CLI 是薄壳。** 逻辑都在 `AirBridge.Core.psm1`，Pester 测的是模块的公开行为，不是 CLI 的打印格式。
-- **计划任务而非服务。** 测试包不需要管理员权限就能开机自启；防火墙规则是显式可选项。
+硬件验收需要同一局域网中的接收设备。请分别记录系统版本、音箱型号、发现耗时、能否从 AirPlay 菜单选中并播放、暂停和停止后能否恢复。另在标准账户检查登录自启，在同一用户的提权窗口检查添加及移除防火墙规则，确认移目录后旧任务和规则均已清理。CI 无法验证真实音频。
 
-## 已知限制
-
-- AirPlay 1（RAOP），不支持 AirPlay 2 的分组语义。
-- 只桥接，不让 PC 自身成为音箱（那需要 WASAPI 输出端，属于架构文档里的 M1）。
-- 依赖音箱的 DLNA/Chromecast 实现，同步精度与切歌延迟取决于音箱。
-- 小爱同学等设备是否可被发现，取决于具体型号；先看它是否暴露 DLNA 渲染器。
+包内保留本项目 LICENSE 和上游 UPSTREAM-LICENSE。Windows 专属 [THIRD-PARTY-NOTICES](files/THIRD-PARTY-NOTICES) 包含两个 PE 的摘要、直接依赖、上游和子模块源码地址、保守收录的组件许可。版本升级必须重新核对 PE 与许可材料，摘要变化会中止组装。上游 MIT 与程序内 GPLv3 声明差异仍需上游澄清。静态组件的源码版本与二进制能否完全对应仍需发布负责人核实。

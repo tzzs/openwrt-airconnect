@@ -10,16 +10,16 @@
 
 [CmdletBinding()]
 param(
-    [string]$PackageDir
+	[string]$PackageDir
 )
 
 $ErrorActionPreference = 'Stop'
 
 if ($PackageDir) {
-    $env:AIRBRIDGE_PACKAGE_DIR = (Resolve-Path -LiteralPath $PackageDir).Path
+	$env:AIRBRIDGE_PACKAGE_DIR = (Resolve-Path -LiteralPath $PackageDir).Path
 }
 else {
-    Remove-Item Env:AIRBRIDGE_PACKAGE_DIR -ErrorAction SilentlyContinue
+	Remove-Item Env:AIRBRIDGE_PACKAGE_DIR -ErrorAction SilentlyContinue
 }
 
 Import-Module Pester -MinimumVersion 5.0

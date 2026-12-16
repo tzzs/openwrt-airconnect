@@ -597,10 +597,10 @@ Windows 与 LuCI 共用组件；平台差异（服务控制、更新、防火墙
 
 - `assemble.mjs` 从 `packages/airconnect-engine/Makefile` 读取上游固定版本与 SHA-256，校验后取出 `airupnp-static.exe` / `aircast-static.exe`；
 - 随包提供 `AirBridge.ps1`（start/stop/status/install/uninstall/test）、配置 XML 与许可声明；
-- CI 解析并测试全部 PowerShell，运行 Pester 套件，把 zip 解压后启动引擎做冒烟测试，并上传可直接下载的 artifact；
+- CI 解析并测试全部 PowerShell，运行 Pester 套件，把 zip 解压后通过 CMD 与 Windows PowerShell 5.1 分别启动两个引擎做冒烟测试，并上传可直接下载的 artifact；
 - `release.yml` 通过 `workflow_call` 复用同一工作流，把 zip 附加到 GitHub Release。
 
-这是“解压即用”的桥接模式，不包括本地 WASAPI 输出、中心、分组或 Agent 协议（M1 之后）。
+两个引擎均为 x86 PE32，需要 x86 VC++ v14 运行库。双击启动 UPnP，命令行也可选择 Cast。当前桥接模式，不包括本地 WASAPI 输出、中心、分组或 Agent 协议（M1 之后）。
 
 ---
 

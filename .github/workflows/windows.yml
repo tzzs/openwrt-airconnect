@@ -10,9 +10,7 @@
 # fire: release-please creates the release with GITHUB_TOKEN, and events
 # created by that token do not start new workflow runs.
 #
-# Why the -static.exe engines: the upstream README requires Microsoft's VC++
-# redistributable plus two DLLs for the dynamic builds, while the static ones
-# carry their libraries. "Unzip and run" is the whole point of this package.
+# Both x86 engines require the matching VC++ runtime.
 name: Windows package
 
 on:
@@ -54,8 +52,8 @@ jobs:
       - name: Assemble the Windows package
         run: node apps/windows/assemble.mjs --output dist/windows
 
-      - name: Check PowerShell syntax
-        shell: pwsh
+      - name: Check Windows PowerShell 5.1 syntax
+        shell: powershell
         run: |
           $failed = $false
           $files = Get-ChildItem -Path apps/windows, tests/windows -Recurse -File |
@@ -92,19 +90,19 @@ jobs:
       - name: Build the zip
         shell: pwsh
         run: |
-          Compress-Archive -Path dist/windows/* -DestinationPath dist/airbridge-windows-x64.zip -Force
+          Compress-Archive -Path dist/windows/* -DestinationPath dist/airbridge-windows-x86.zip -Force
 
       # Smoke-test the zip, not the staging directory: the artifact the user
       # downloads is the thing that must run.
       - name: Smoke-test the packaged engines
-        shell: pwsh
+        shell: powershell
         run: |
-          Expand-Archive -Path dist/airbridge-windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/airbridge-smoke" -Force
-          ./tests/windows/smoke.ps1 -PackageDir "$env:RUNNER_TEMP/airbridge-smoke"
+          Expand-Archive -Path dist/airbridge-windows-x86.zip -DestinationPath "$env:RUNNER_TEMP/AirBridge smoke" -Force
+          ./tests/windows/smoke.ps1 -PackageDir "$env:RUNNER_TEMP/AirBridge smoke"
 
       - name: Upload the Windows package
         uses: actions/upload-artifact@v4
         with:
-          name: airbridge-windows-x64
-          path: dist/airbridge-windows-x64.zip
+          name: airbridge-windows-x86
+          path: dist/airbridge-windows-x86.zip
           if-no-files-found: error

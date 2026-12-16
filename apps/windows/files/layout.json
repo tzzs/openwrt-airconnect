@@ -1,0 +1,26 @@
+{
+  "engines": {
+    "upnp": {
+      "root": "airupnp",
+      "label": "UPnP/DLNA",
+      "volume": "max_volume",
+      "extra": "http_length",
+      "defaultExtra": -1
+    },
+    "cast": {
+      "root": "aircast",
+      "label": "Chromecast",
+      "volume": "media_volume",
+      "extra": "stop_receiver",
+      "defaultExtra": 0
+    }
+  },
+  "launcher": [
+    "AirBridge.cmd",
+    "AirBridge.ps1",
+    "AirBridge.Core.psm1",
+    "README.txt",
+    "layout.json"
+  ],
+  "documents": ["LICENSE", "UPSTREAM-LICENSE", "THIRD-PARTY-NOTICES", "VERSION.txt"]
+}
