@@ -12,6 +12,7 @@ trap 'rm -rf "${workdir}"' EXIT INT TERM
 cd "${root}"
 for suite in \
 	tests/luci/run.mjs \
+	tests/luci/signal.mjs \
 	tests/luci/diagnostics.mjs \
 	tests/luci/core-logic.mjs \
 	tests/parity/check-frontend.mjs \

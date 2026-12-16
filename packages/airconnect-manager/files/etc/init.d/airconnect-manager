@@ -41,6 +41,7 @@ PID_DIR="${ROOT}/var/run"
 ENABLED=0
 AIRUPNP=0
 AIRCAST=0
+REFRESH_MDNS=0
 INTERFACE="${DEFAULT_INTERFACE}"
 
 log_warn() {
@@ -77,6 +78,7 @@ load_config() {
 	config_get_bool ENABLED main enabled 0
 	config_get_bool AIRUPNP main airupnp 1
 	config_get_bool AIRCAST main aircast 0
+	config_get_bool REFRESH_MDNS main refresh_mdns 0
 	config_get INTERFACE main interface "${DEFAULT_INTERFACE}"
 	if ! valid_interface "${INTERFACE}"; then
 		log_warn "configured interface is not a bare interface name, using ${DEFAULT_INTERFACE}"
@@ -129,6 +131,7 @@ start_engine() {
 	procd_set_param command "${ENGINE_DIR}/${engine}" -Z -x "${xml}"
 	procd_set_param respawn 3600 5 5
 	procd_set_param file "${xml}"
+	procd_set_param netdev "${INTERFACE}"
 	procd_set_param stdout 1
 	procd_set_param stderr 1
 	procd_set_param pidfile "${PID_DIR}/airconnect-${engine}.pid"
@@ -177,6 +180,12 @@ start_service() {
 
 	[ "${AIRUPNP}" = 1 ] && start_engine airupnp
 	[ "${AIRCAST}" = 1 ] && start_engine aircast
+	if [ "${REFRESH_MDNS}" = 1 ]; then
+		procd_open_instance mdns-refresh
+		procd_set_param command "${ROOT}/usr/bin/ucode" "${ROOT}/usr/share/rpcd/ucode/airconnect-manager" refresh-worker "${INTERFACE}"
+		procd_set_param respawn 3600 5 5
+		procd_close_instance
+	fi
 	return 0
 }
 

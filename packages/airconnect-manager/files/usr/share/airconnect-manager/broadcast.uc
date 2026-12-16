@@ -58,7 +58,8 @@ const ARP_INTERFACE = 'eth0';
 
 function now() {
 	let t = clock(true);
-	return t[0] + t[1] / 1000000000;
+	// ucode truncates integer division, so use a floating point divisor.
+	return t[0] + t[1] / 1000000000.0;
 }
 
 function u16(data, pos) {
@@ -231,7 +232,7 @@ function parseRecords(data) {
 	let qd = u16(data, 4), an = u16(data, 6), ns = u16(data, 8), ar = u16(data, 10);
 	if (qd == null || qd > 1 || an == null || ns == null || ar == null)
 		return null;
-	if (an + ns + ar > RECORD_LIMIT)
+	if (an + ns + ar > RECORD_LIMIT || (flags & 0x020f))
 		return null;
 	let pos = 12;
 	for (let i = 0; i < qd; i++) {
@@ -251,6 +252,7 @@ function parseRecords(data) {
 				return null;
 			pos = owner.end;
 			let rtype = u16(data, pos), rclass = u16(data, pos + 2);
+			let expired = u16(data, pos + 4) == 0 && u16(data, pos + 6) == 0;
 			let rdlen = u16(data, pos + 8);
 			if (rtype == null || rclass == null || rdlen == null)
 				return null;
@@ -260,7 +262,7 @@ function parseRecords(data) {
 			// mDNS sets the cache-flush bit in the class; mask it off.
 			rclass = rclass & 0x7fff;
 			let rdata = substr(data, pos, rdlen);
-			if (rclass == 1) {
+			if (rclass == 1 && !expired) {
 				if (rtype == 12 && lower(owner.name) == RAOP_TYPE) {
 					let target = readName(data, pos);
 					if (target == null || target.end != pos + rdlen)
@@ -389,7 +391,7 @@ const mergeReplies = function(replies) {
 	let all = { order: [], names: {}, models: {} }, heard = false;
 	for (let reply in replies) {
 		let packet = parseRecords(reply);
-		if (packet == null) continue;
+		if (packet == null || (!length(packet.order) && !length(packet.models))) continue;
 		heard = true;
 		for (let key in packet.order) {
 			if (exists(all.names, key)) continue;
@@ -415,57 +417,55 @@ const mergeReplies = function(replies) {
 	return result;
 };
 
+// mdnssvc in AirConnect 1.12.4 replies to QU from an ephemeral socket.
+// A local unicast reply may arrive via lo and miss a br-lan-bound socket.
+// Ask for multicast instead. The TTL-zero request stays on this router,
+// while the engine itself re-announces only its live receivers on the LAN.
+// Bind to the group, never INADDR_ANY, so we cannot steal unicast traffic.
 const scan = function(address, interfaceName) {
 	if (type(address) != 'string' || !match(address, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/))
 		die('Broadcast scan requires a valid IPv4 address');
 	if (type(interfaceName) != 'string' || length(interfaceName) > 15 ||
-		interfaceName == '.' || interfaceName == '..' ||
 		!match(interfaceName, /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/))
 		die('Broadcast scan requires a valid network interface');
-	let deadline = now() + 3;
 	let sock = socket.create(socket.AF_INET,
 		socket.SOCK_DGRAM | socket.SOCK_NONBLOCK | socket.SOCK_CLOEXEC, 0);
-	if (!sock)
-		die('Unable to create the mDNS socket');
-	let bound = sock.setopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, interfaceName) &&
-		sock.bind({ address: address, port: 0 }) &&
-		sock.setopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF,
-			{ multiaddr: address, address: '0.0.0.0', ifindex: 0 });
+	if (!sock) die('Unable to create the mDNS socket');
+	let group = { multiaddr: MDNS_ADDR, address, ifindex: 0 };
+	let bound = sock.setopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1) &&
+		sock.setopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, interfaceName) &&
+		sock.bind({ address: MDNS_ADDR, port: MDNS_PORT }) &&
+		sock.setopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, group) &&
+		sock.setopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, { multiaddr: '0.0.0.0', address, ifindex: 0 }) &&
+		sock.setopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 0) &&
+		sock.setopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1);
 	if (!bound) {
 		sock.close();
 		die('Unable to bind the mDNS socket to the selected interface');
 	}
-	// One standard query: id 0, QDCOUNT 1, QNAME _raop._tcp.local, QTYPE PTR (12),
-	// QCLASS IN with the QU bit (0x8001) so the responder answers by unicast and
-	// the scan does not stir every mDNS listener on the LAN into multicast.
 	let query = chr(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0) +
-		chr(5) + '_raop' + chr(4) + '_tcp' + chr(5) + 'local' + chr(0) +
-		chr(0, 12, 0x80, 0x01);
+		chr(5) + '_raop' + chr(4) + '_tcp' + chr(5) + 'local' + chr(0, 0, 12, 0, 1);
 	if (sock.send(query, 0, { address: MDNS_ADDR, port: MDNS_PORT }) == null) {
 		sock.close();
 		die('Unable to send the mDNS query');
 	}
-	let replies = [], count = 0;
-	while (now() < deadline && count < 32) {
+	let replies = [], count = 0, deadline = now() + 1.5;
+	while (now() < deadline && count < 64) {
 		let events = socket.poll(max(1, int((deadline - now()) * 1000)), sock);
 		if (events == null) {
 			sock.close();
 			die('Unable to poll the mDNS socket');
 		}
-		if (!length(events))
-			break;
+		if (!length(events) || !(events[0][1] & socket.POLLIN)) break;
 		let peer = {};
 		let reply = sock.recv(PACKET_LIMIT + 1, socket.MSG_DONTWAIT, peer);
-		if (reply == null)
-			continue;
 		count++;
-		// An oversize packet is dropped before parsing; it cannot flip a state.
-		if (length(reply) > PACKET_LIMIT)
-			continue;
-		push(replies, reply);
+		if (reply != null && peer.address == address && peer.port == MDNS_PORT &&
+			length(reply) <= PACKET_LIMIT && reply != query)
+			push(replies, reply);
 	}
 	sock.close();
-	if (count >= 32) return { complete: false, reason: 'packet limit' };
+	if (count >= 64) return { complete: false, reason: 'packet limit' };
 	return mergeReplies(replies);
 };
 

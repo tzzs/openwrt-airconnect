@@ -44,6 +44,42 @@ export const ZH = {
   'Check AirPlay broadcast': '检查 AirPlay 广播',
   'Checking broadcast': '正在检查广播',
   'Enable UPnP to scan': '启用 UPnP 后即可扫描',
+  'Low latency': '低延迟',
+  'Speaker MAC': '音箱 MAC 地址',
+  'Last IP address': '上次 IP 地址',
+  'FLAC · short blocks': 'FLAC · 短分块',
+  Automatic: '自动',
+  'Playback buffer': '播放缓冲',
+  'RTP buffer': 'RTP 缓冲',
+  'HTTP silence': 'HTTP 前置静音',
+  'Run diagnostics': '开始诊断',
+  'Connection diagnostics': '连接诊断',
+  'DLNA speaker': 'DLNA 音箱',
+  'Control response': '控制响应',
+  'Time to read the speaker state, including router overhead. Audio delay is not measured.':
+    '读取音箱状态的耗时，包含路由器处理时间。实际出声延迟需另行测量。',
+  'Low latency removes startup silence and shortens FLAC blocks. Pause depends on the sender and speaker. Use Compatibility if audio drops out.':
+    '低延迟模式去掉前置静音，缩短 FLAC 分块。暂停速度还受手机和音箱影响。若出现断音，请切回兼容模式。',
+  'RTP buffer and HTTP silence in ms. Try 500:0 for less delay or 1000:2000 for compatibility.':
+    '依次填写 RTP 缓冲和 HTTP 前置静音，单位为毫秒。低延迟可试 500:0，兼容模式用 1000:2000。',
+  'Check the bridge, engine and speaker switches, then save and apply.':
+    '请检查桥接、引擎与音箱开关，然后保存并应用。',
+  'Start the engine in Service status, then run diagnostics again.':
+    '请在“服务状态”中启动引擎，然后重新诊断。',
+  'Refresh status to check whether the bridge is running.': '请刷新状态，确认桥接服务是否运行。',
+  'Discovery failed. Check the LAN interface in Global settings.':
+    '发现失败，请在全局设置中检查局域网接口。',
+  'Run diagnostics to check discovery and AirPlay on this interface.':
+    '开始诊断可检查当前接口的音箱发现和 AirPlay 广播。',
+  'No DLNA reply. Check speaker power, Wi-Fi and client isolation. Scan again after reconnecting.':
+    '未收到音箱的 DLNA 回复。请检查电源、Wi-Fi 和客户端隔离设置，重新连网后再扫描。',
+  'The router advertised this receiver. If it is missing on iPhone, check Wi-Fi isolation and multicast forwarding.':
+    '路由器已广播此音箱。若 iPhone 仍找不到，请检查 Wi-Fi 隔离和组播转发。',
+  'AirPlay was not confirmed. Run diagnostics again to request a fresh announcement. Check the service log if it persists.':
+    '未确认 AirPlay 广播。重新诊断可请求引擎再次广播，若仍无响应，请查看服务日志。',
+  'Refresh AirPlay announcements': '定期刷新 AirPlay 广播',
+  'Ask running receivers to announce every 90 seconds. This does not restart playback or wake offline speakers.':
+    '每 90 秒请求在线接收端重新广播，不会重启播放或唤醒离线音箱。',
   '-1: no content-length (default)': '-1：无 content-length（默认）',
   '-3: chunked encoding': '-3：分块传输',
   '0: fixed dummy length': '0：固定的虚拟长度',

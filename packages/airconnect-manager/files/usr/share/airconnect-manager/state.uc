@@ -111,10 +111,14 @@ function normalizeDevice(source) {
 		name: stringOrNull(source.name, 63),
 		model: stringOrNull(source.model, 128),
 		manufacturer: stringOrNull(source.manufacturer, 128),
+		...(type(source.mac) == 'string' && length(source.mac) == 17 &&
+			match(source.mac, /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/) ? { mac: source.mac } : {}),
 		address: stringOrNull(source.address, 45),
 		last_seen: integerOrNull(source.last_seen),
 		online: source.online === true,
 		configured: source.configured === true,
+		control_ms: engine == 'upnp' && source.online === true && integerOrNull(source.control_ms) != null &&
+			source.control_ms <= 5000 ? source.control_ms : null,
 		control_url: engine == 'upnp' ? stringOrNull(source.control_url, 1024) : null,
 		playback_state: engine == 'upnp' && source.online === true ? triState(source.playback_state) : null,
 		playback_observed_at: engine == 'upnp' && source.online === true &&
@@ -185,6 +189,7 @@ const mergeConfigured = function(discovered, uciDevices) {
 			last_seen: null,
 			online: false,
 			configured: true,
+			control_ms: null,
 			control_url: null,
 			playback_state: null,
 			playback_observed_at: null
@@ -249,6 +254,26 @@ const freshBroadcast = function(cached, now) {
 	};
 };
 
+// Keep only display facts for configured renderers missed by a subsequent
+// search. Never reuse a URL, playback state, or a stale address for requests.
+const lastKnown = function(cached, profiles, now) {
+	let inventory = configuredEntries(profiles);
+	let result = {};
+	for (let group in [cached?.previous, cached?.devices]) {
+		if (type(group) != 'array') continue;
+		for (let raw in group) {
+			let d = normalizeDevice(raw);
+			if (!d || !d.last_seen || now - d.last_seen > CACHE_MAX_AGE || d.last_seen > now + CACHE_FUTURE_SKEW)
+				continue;
+			let key = deviceKey(d.engine, d.udn);
+			if (!exists(inventory.entries, key) || (!exists(result, key) && length(result) >= MAX_DEVICES)) continue;
+			result[key] = { engine: d.engine, udn: d.udn, original_name: d.original_name, model: d.model,
+				manufacturer: d.manufacturer, address: d.address, mac: d.mac, last_seen: d.last_seen };
+		}
+	}
+	return result;
+};
+
 // The single status reply. `now`, `scanRunning` and `scanError` are injected as
 // well so the caller keeps the clock and the scan lock out of this module.
 //
@@ -283,12 +308,20 @@ const buildStatus = function(options) {
 		}
 	}
 	let devices = mergeConfigured(cached.devices, options.devices);
+	let previous = lastKnown({ previous: options.cached?.previous }, options.devices, options.now ?? time());
 	for (let device in devices) {
+		let last = previous[deviceKey(device.engine, device.udn)];
+		if (!device.online && last) {
+			device.last_address = last.address;
+			for (let key in ['mac', 'model', 'manufacturer', 'original_name', 'last_seen'])
+				device[key] = last[key];
+		}
 		let stamp = device.playback_observed_at;
 		let age = (options.now ?? time()) - (stamp ?? 0);
 		if (stamp == null || age > 300 || age < -CACHE_FUTURE_SKEW) {
 			device.playback_state = null;
 			device.playback_observed_at = null;
+			device.control_ms = null;
 		}
 		// A device with no observation, no derivable key, or an ambiguous prefix
 		// stays null. false is only produced by a completed scan.
@@ -522,4 +555,4 @@ const clampErrors = function(list) {
 	return result;
 };
 
-export { mergeConfigured, freshCache, freshBroadcast, buildStatus, parsePsOutput, stripControl, tailLines, actionSatisfied, clampErrors };
+export { lastKnown, mergeConfigured, freshCache, freshBroadcast, buildStatus, parsePsOutput, stripControl, tailLines, actionSatisfied, clampErrors };

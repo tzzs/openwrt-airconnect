@@ -68,6 +68,7 @@ test('canonical config copies known values and separates removed sections', () =
     },
   });
   assert.ok(calls.some(([, sid, key]) => sid === 'device_a' && key === 'codec'));
+  assert.ok(calls.some(([, , key]) => key === 'refresh_mdns'));
   assert.deepEqual(result.main, { enabled: '1' });
   assert.deepEqual(result.devices, [{ section: 'device_a', engine: 'upnp', udn: 'uuid:a' }]);
   assert.deepEqual(result.removed, ['device_b']);

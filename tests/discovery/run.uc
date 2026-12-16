@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Run: ucode tests/discovery/run.uc (imports resolve relative to this file).
-import { parseSsdp, parseDescription, privateAddress, validateLocation, deduplicate, discover } from '../../packages/airconnect-manager/files/usr/share/airconnect-manager/discovery.uc';
+import { macFor, parseSsdp, parseDescription, privateAddress, validateLocation, deduplicate, discover } from '../../packages/airconnect-manager/files/usr/share/airconnect-manager/discovery.uc';
 
 let checks = 0;
 function check(ok, name) { checks++; assert(ok, name); }
@@ -20,6 +20,11 @@ function descriptionWithTransport(control, urlBase) {
 		'<device><deviceType>' + target + '</deviceType><UDN>' + udn + '</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>' + control +
 		'</controlURL></service></serviceList></device></root>';
 }
+let arp = '192.168.20.10 0x1 0x2 02:11:22:33:44:55 * br-lan\n' +
+	'192.168.20.11 0x1 0x0 00:00:00:00:00:00 * br-lan\n';
+check(macFor(arp, 'br-lan', peer) == '02:11:22:33:44:55', 'renderer matched by address and link');
+check(macFor(arp, 'eth1', peer) === null, 'wrong interface');
+check(macFor(arp, 'br-lan', '192.168.20.11') === null, 'unresolved entry');
 let candidate = parseSsdp(response(url), peer);
 check(candidate != null && candidate.udn == udn && candidate.address == peer, 'normal SSDP response');
 check(parseSsdp(response(url), { address: peer }) != null, 'socket peer object');

@@ -13,6 +13,7 @@
 export const MAIN_KEYS = [
   'enabled',
   'interface',
+  'refresh_mdns',
   'airupnp',
   'aircast',
   'codec',

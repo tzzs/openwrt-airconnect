@@ -338,6 +338,19 @@ test('random garbage never parses to an instance', () => {
 	}
 });
 
+test('local broadcast observation ignores unrelated packets and expired registrations', () => {
+	let service = '_raop._tcp.local';
+	let gone = record(name(service), 12, 1, 0, name(CAPTURED_INSTANCE + '.' + service));
+	let packet = header(0x8400, 0, 1, 0, 1) + gone + txtRecord(CAPTURED_INSTANCE, ['am=airupnp']);
+	deepEqual(parseResponse(packet).instances, []);
+	assert(!mergeReplies([packet]).complete);
+	let unrelated = record(name('_http._tcp.local'), 16, 1, 120, txtRdata(['path=/']));
+	assert(!mergeReplies([header(0x8400, 0, 1, 0, 0) + unrelated]).complete);
+	let mixed = header(0x8400, 0, 1, 0, 2) + ptrRecord(CAPTURED_INSTANCE) +
+		unrelated + txtRecord(CAPTURED_INSTANCE, ['am=airupnp']);
+	assert(engineStates(parseResponse(mixed)).upnp === true);
+});
+
 test('a query is not an advertisement', () => {
 	// QR=0 (a query) must be rejected: the scan's own query could otherwise be
 	// read back off the wire and treated as a reply.

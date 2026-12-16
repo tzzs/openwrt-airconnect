@@ -39,6 +39,7 @@ export function createFields(t) {
         };
 
   const codecs = CODEC_VALUES.map((value) => ({ value, label: value.toUpperCase() }));
+  codecs.push({ value: 'flac:0/1152', label: _('FLAC · short blocks') });
   const logLevels = LOG_LEVELS.map((value) => ({ value, label: value }));
   const httpLength = [
     { value: '-1', label: _('-1: no content-length (default)') },
@@ -119,6 +120,14 @@ export function createFields(t) {
       _('Bind discovery and AirPlay to your local network interface.'),
       'interfaceValue',
     ),
+    flag(
+      'refresh_mdns',
+      _('Refresh AirPlay announcements'),
+      _(
+        'Ask running receivers to announce every 90 seconds. This does not restart playback or wake offline speakers.',
+      ),
+      { fallback: '0' },
+    ),
     flag('airupnp', _('UPnP / DLNA speakers')),
     flag('aircast', _('Chromecast speakers'), '', { fallback: '0' }),
     text(
@@ -144,7 +153,9 @@ export function createFields(t) {
     text(
       'latency',
       _('Buffer and latency'),
-      _('Format: 1000:2000. Lower values may cause audio dropouts.'),
+      _(
+        'RTP buffer and HTTP silence in ms. Try 500:0 for less delay or 1000:2000 for compatibility.',
+      ),
       'latency',
       '1000:2000',
     ),
@@ -327,6 +338,7 @@ export function createFields(t) {
   const MAIN_SECTIONS = {
     enabled: 'service',
     interface: 'service',
+    refresh_mdns: 'service',
     airupnp: 'service',
     aircast: 'service',
     max_volume: 'audio',

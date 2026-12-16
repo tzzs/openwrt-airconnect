@@ -53,6 +53,21 @@ function test(label, callback) {
 	}
 }
 
+test('only successful fresh UPnP checks have a control response time', () => {
+	function measured(ms, age, online) {
+		return buildStatus({ now: 2000, cached: { scanned_at: 2000 - age, devices: [{
+			engine: 'upnp', udn: 'uuid:meter', online, playback_state: false,
+			playback_observed_at: 2000 - age, control_ms: ms
+		}] }}).devices[0].control_ms;
+	}
+	assert(measured(12, 1, true) === 12);
+	assert(measured(0, 1, true) === 0);
+	for (let invalid in [-1, '12', 99999, null])
+		assert(measured(invalid, 1, true) === null);
+	assert(measured(12, 301, true) === null);
+	assert(measured(12, 1, false) === null);
+});
+
 function repeated(value, count) {
 	let result = '';
 	for (let i = 0; i < count; i++)
@@ -66,7 +81,7 @@ function discovered(engine, udn, extra) {
 		engine: engine, udn: udn, original_name: 'Demo Speaker',
 		model: 'Demo Model', manufacturer: 'Demo Manufacturer',
 		address: '192.0.2.10', last_seen: 1700000000, online: true,
-		control_url: null, playback_state: null, playback_observed_at: null
+		control_ms: null, control_url: null, playback_state: null, playback_observed_at: null
 	};
 	for (let key in extra ?? {})
 		device[key] = extra[key];
@@ -95,7 +110,7 @@ test('a discovered device is kept with its facts and marked configured when UCI 
 	deepEqual(merged[0], {
 		engine: 'upnp', udn: 'uuid:demo-upnp', original_name: 'Demo Speaker',
 		name: 'Living Room', model: 'Demo Model', manufacturer: 'Demo Manufacturer',
-		address: '192.0.2.10', last_seen: 1700000000, online: true, configured: true, control_url: null, playback_state: null, playback_observed_at: null
+		address: '192.0.2.10', last_seen: 1700000000, online: true, configured: true, control_ms: null, control_url: null, playback_state: null, playback_observed_at: null
 	});
 });
 
@@ -115,12 +130,27 @@ test('a discovered device with no UCI section is reported as not configured', ()
 	assert(merged[0].name === null, 'an unconfigured device must not carry an AirPlay name');
 });
 
+test('a missed scan keeps only recent identity, never a stale playback endpoint', () => {
+	let old = discovered('upnp','uuid:demo', { mac: '02:11:22:33:44:55', control_url: 'http://example', playback_state: true });
+	let profile = configured('upnp','uuid:demo');
+	let status = buildStatus({ now: 1700000010, devices: [profile], cached: {
+		scanned_at: 1700000010, devices: [], previous: [old]
+	}});
+	let last = status.devices[0];
+	assert(last.mac == old.mac && last.original_name == old.original_name && last.last_seen == old.last_seen);
+	assert(!last.online && !last.playback_state && !last.control_url && last.address === null);
+	assert(last.last_address == old.address);
+	assert(buildStatus({ now: 1700100000, devices: [profile], cached: {
+		scanned_at: 1700100000, devices: [], previous: [old]
+	}}).devices[0].last_seen === null);
+});
+
 test('a configured device that was not discovered stays visible and offline', () => {
 	let merged = mergeConfigured([], [configured('upnp', 'uuid:demo-offline', { name: 'Kitchen' })]);
 	deepEqual(merged, [{
 		engine: 'upnp', udn: 'uuid:demo-offline', original_name: null, name: 'Kitchen',
 		model: null, manufacturer: null, address: null, last_seen: null,
-		online: false, configured: true, control_url: null, playback_state: null, playback_observed_at: null
+		online: false, configured: true, control_ms: null, control_url: null, playback_state: null, playback_observed_at: null
 	}]);
 });
 

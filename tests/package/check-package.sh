@@ -82,6 +82,7 @@ expected_options='enabled=0
 interface=br-lan
 airupnp=1
 aircast=0
+refresh_mdns=0
 codec=flac
 latency=1000:2000
 max_volume=100
@@ -125,15 +126,15 @@ actual_options=$(awk '
 ' "${config}")
 
 if [ "${actual_options}" = "${expected_options}" ]; then
-	ok 'default config has exactly the sixteen documented options and defaults'
+	ok 'default config has exactly the seventeen documented options and defaults'
 else
-	no 'default config has exactly the sixteen documented options and defaults' \
+	no 'default config has exactly the seventeen documented options and defaults' \
 		"$(printf '%s\n' "${actual_options}" | tr '\n' ' ')"
 fi
-if [ "$(printf '%s\n' "${actual_options}" | grep -c '=')" -eq 16 ]; then
-	ok 'default config declares sixteen options'
+if [ "$(printf '%s\n' "${actual_options}" | grep -c '=')" -eq 17 ]; then
+	ok 'default config declares seventeen options'
 else
-	no 'default config declares sixteen options' 'wrong option count'
+	no 'default config declares seventeen options' 'wrong option count'
 fi
 
 # --- (c) -Z is mandatory, -z must never appear ------------------------------

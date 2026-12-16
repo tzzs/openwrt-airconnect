@@ -254,6 +254,20 @@ else
 fi
 cleanup
 
+# Announcement refresh must never start an engine on its own.
+sandbox=$(make_sandbox ok)
+CFG_REFRESH_MDNS=1
+set_config 1 1 0
+run_action start_service
+expect_instances 'optional announcement refresh' 'airupnp mdns-refresh'
+expect_param_contains 'optional announcement refresh' "command ${sandbox}/usr/bin/ucode ${sandbox}/usr/share/rpcd/ucode/airconnect-manager refresh-worker br-lan"
+expect_param_contains 'bind to the selected link' 'netdev br-lan'
+set_config 0 1 0
+run_action start_service
+expect_no_instances 'disabled with refresh requested'
+unset CFG_REFRESH_MDNS
+cleanup
+
 # --- case 3: both engines ---------------------------------------------------
 sandbox=$(make_sandbox ok)
 set_config 1 1 1

@@ -182,9 +182,17 @@ for (let key in ['max_volume', 'media_volume']) {
 		rejects('reject nonfinite ' + key + ' ' + value, () => normalizeConfig(mainConfig(key, value)), 'main.' + key);
 }
 
+test('fast FLAC profile applies only to the chosen speaker and preserves its volume ceiling', () => {
+	let cfg = normalizeConfig({ main: { max_volume: '30' }, devices: [
+		{ engine: 'upnp', udn: 'uuid:demo', latency: '500:0', codec: 'flac:0/1152', flush: '1' }
+	] });
+	let xml = renderXml(cfg, 'upnp');
+	assert(index(xml, '<codec>flac:0/1152</codec>') > 0 && index(xml, '<latency>500:0</latency>') > 0);
+	assert(cfg.devices[0].max_volume == 30 && cfg.devices[0].flush && cfg.main.codec == 'flac');
+});
 for (let value in ['wav', 'pcm', 'flac', 'flac:0', 'flac:9', 'mp3', 'mp3:32', 'mp3:192', 'mp3:320', 'aac', 'aac:16', 'aac:128', 'aac:320'])
 	test('accept codec ' + value, () => assert(normalizeConfig(mainConfig('codec', value)).main.codec == value));
-for (let value in ['', 'FLAC', 'flac:10', 'flac:-1', 'flac:5/4096', 'mp3:31', 'mp3:321', 'mp3:0192', 'mp3:192.0', 'aac:15', 'aac:321', 'aac:0', 'aac:128 -Z', 'flac;id', '$(id)', 'wav\n', null, []]) {
+for (let value in ['', 'FLAC', 'flac:10', 'flac:-1', 'flac:5/4096', 'flac:0/1151', 'flac:0/1152\n', 'mp3:31', 'mp3:321', 'mp3:0192', 'mp3:192.0', 'aac:15', 'aac:321', 'aac:0', 'aac:128 -Z', 'flac;id', '$(id)', 'wav\n', null, []]) {
 	rejects('reject main codec ' + sprintf('%J', value), () => normalizeConfig(mainConfig('codec', value)), 'main.codec');
 	if (value !== '')
 		rejects('reject device codec ' + sprintf('%J', value), () => normalizeConfig(deviceConfig('codec', value)), 'devices[0].codec');

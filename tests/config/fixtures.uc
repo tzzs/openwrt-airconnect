@@ -9,7 +9,7 @@
 const defaults = function() {
 	return {
 		main: {
-			enabled: false, interface: 'br-lan', airupnp: true, aircast: false,
+			enabled: false, interface: 'br-lan', airupnp: true, aircast: false, refresh_mdns: false,
 			codec: 'flac', latency: '1000:2000', max_volume: 100,
 			media_volume: 0.5, log_level: 'warn',
 			// Upstream glMRConfig defaults: metadata/flush on, drift off, no
