@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.7...v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **openwrt:** improve AirPlay discovery, diagnostics and per-speaker latency ([185650f](https://github.com/tzzs/openwrt-airconnect/commit/185650f2a6c61a59d1798a18eb6573494eaa5b57))
+* **openwrt:** refresh AirPlay discovery and tune per-speaker playback latency ([c237fdb](https://github.com/tzzs/openwrt-airconnect/commit/c237fdbd7f4433cd9792471e5cf7c748ed1d54c8))
+* **windows:** package the AirConnect bridge for Windows with CI ([cfe0418](https://github.com/tzzs/openwrt-airconnect/commit/cfe04180ae6defcdd1d66204f431d73eea92e119))
+
+
+### Bug Fixes
+
+* **build:** include the LuCI bundle, pin SDK downloads and restore the preview ([d2cf9cd](https://github.com/tzzs/openwrt-airconnect/commit/d2cf9cd3dba01f82c993206826b82245aebaaf42))
+* **frontend:** patch Vite to 8.3.7 for GHSA-p4f5-76q4-ffq7 ([43443d5](https://github.com/tzzs/openwrt-airconnect/commit/43443d593a7d4496ca32b330be6bad1398938b3a))
+* **luci:** validate one snapshot, rebind saved devices and use checked apply ([0b6db21](https://github.com/tzzs/openwrt-airconnect/commit/0b6db21432bdf3c52b4d96ea7d6725ea0bcf2d35))
+* **manager:** correlate broadcast replies and expire stale LuCI indicators ([cea126f](https://github.com/tzzs/openwrt-airconnect/commit/cea126f264daaf21f197d0889e6c63854a33e613))
+* **manager:** scope playback to each renderer and aggregate bounded mDNS replies ([9a0da4e](https://github.com/tzzs/openwrt-airconnect/commit/9a0da4ecbf5d58ee886b46761987a40ea72d62eb))
+* **migration:** preflight backups and keep failed cutovers disabled ([651529d](https://github.com/tzzs/openwrt-airconnect/commit/651529da3187d21cc7eccd4528833044c3c03e87))
+* **migration:** stage recoverable backups and check legacy services before stopping ([52bcc4f](https://github.com/tzzs/openwrt-airconnect/commit/52bcc4f79a492189d52459912e98262da3c58418))
+* **openwrt:** protect LuCI saves and migration, correct discovery and SDK builds ([8f83631](https://github.com/tzzs/openwrt-airconnect/commit/8f83631ba7822ea07035bb81bc61055a8682cb12))
+* **windows:** preserve user files and validate the packaged x86 launchers ([b7ec03c](https://github.com/tzzs/openwrt-airconnect/commit/b7ec03ca1db72d29191ec49253a32c15c61bd03e))
+
 ## [0.2.7](https://github.com/tzzs/openwrt-airconnect/compare/v0.2.6...v0.2.7) (2026-12-14)
 
 

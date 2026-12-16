@@ -10,7 +10,7 @@ PKG_NAME:=airconnect-manager
 # PKG_VERSION line: a trailing comment would become part of the value and
 # break the package's build directories.
 # x-release-please-start-version
-PKG_VERSION:=0.2.7
+PKG_VERSION:=0.3.0
 # x-release-please-end
 PKG_RELEASE:=1
 
