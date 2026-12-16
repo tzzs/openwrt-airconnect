@@ -168,7 +168,10 @@ test('rebuild preserves edited packages and the last complete build after failur
 
 test('release consumes the tested x86 zip independently of APK uploads', () => {
   const read = (path) =>
-    readFileSync(new URL('../../.github/workflows/' + path + '.yml', import.meta.url), 'utf8');
+    readFileSync(
+      new URL('../../.github/workflows/' + path + '.yml', import.meta.url),
+      'utf8',
+    ).replaceAll('\r\n', '\n');
   const windows = read('windows'),
     release = read('release');
   const job = (name) => release.split('\n  ' + name + ':\n')[1].split(/\n {2}[\w-]+:\n/)[0];
