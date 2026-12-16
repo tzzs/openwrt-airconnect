@@ -100,15 +100,15 @@ function EmptyWorkspace({ onScan, scanState, t }) {
       <h1>{_('Find the speakers on your network')}</h1>
       <p>
         {_(
-          'Start a discovery scan to see compatible UPnP and Chromecast speakers. They will appear here with a separate profile for each receiver.',
+          'Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine.',
         )}
       </p>
       <Button type="button" onClick={onScan} disabled={scanState.disabled || scanState.running}>
         <Compass />
         {scanState.running ? _('Scanning speakers') : _('Start discovery')}
       </Button>
-      {scanState.disabled ? (
-        <small>{_('Enable UPnP or Chromecast discovery in Global settings first.')}</small>
+      {scanState.disabled && !scanState.running ? (
+        <small>{_('Enable UPnP in Global settings to scan.')}</small>
       ) : null}
     </div>
   );

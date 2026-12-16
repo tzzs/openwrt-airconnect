@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, AlertCircle, Clock3, Play, RefreshCw, Signal } from 'lucide-react';
+import { Activity, AlertCircle, Clock3, Play, RefreshCw, Square, Signal } from 'lucide-react';
 
 import { Button } from './ui/button.jsx';
 import { Alert } from './feedback.jsx';
@@ -38,6 +38,9 @@ export function ServiceDrawer({
         };
   const [open, setOpen] = useState(false);
   const services = (status && status.services) || {};
+  const enabled = status?.enabled && (services.upnp?.enabled || services.cast?.enabled);
+  const running = services.upnp?.running || services.cast?.running;
+  const cannotStart = busy || !enabled || conflicts.length > 0;
   const broadcast = (status && status.broadcast) || {};
   const playback = (status && status.playback) || {};
   const checkedAt = presentation.broadcastCheckedAt(broadcast.observed_at);
@@ -57,20 +60,7 @@ export function ServiceDrawer({
           description={_(
             'Service actions use the last applied settings. Stopping or restarting briefly disconnects AirPlay.',
           )}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            className="ac-icon-button"
-            disabled={busy}
-            onClick={() => onAction('restart')}
-            title={_('Restart')}
-            aria-label={_('Restart')}
-          >
-            <RefreshCw />
-          </Button>
-        </DrawerHeader>
+        ></DrawerHeader>
 
         <div className="ac-drawer-body">
           <section className="ac-drawer-section">
@@ -106,7 +96,7 @@ export function ServiceDrawer({
               <Button
                 size="sm"
                 type="button"
-                disabled={busy || conflicts.length > 0}
+                disabled={cannotStart || !!running}
                 onClick={() => onAction('start')}
               >
                 <Play />
@@ -116,13 +106,26 @@ export function ServiceDrawer({
                 size="sm"
                 variant="outline"
                 type="button"
-                disabled={busy}
+                disabled={cannotStart}
                 onClick={() => onAction('restart')}
               >
                 <RefreshCw />
                 {_('Restart')}
               </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                disabled={
+                  busy || (services.upnp?.running === false && services.cast?.running === false)
+                }
+                onClick={() => onAction('stop')}
+              >
+                <Square />
+                {_('Stop')}
+              </Button>
             </div>
+            {!enabled && <p>{_('Enable the service and an engine in Global settings first.')}</p>}
             {conflicts.length ? (
               <Alert tone="warning">
                 <strong>{_('Another AirConnect instance was detected.')}</strong>

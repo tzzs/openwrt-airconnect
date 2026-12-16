@@ -30,9 +30,7 @@ export function applySnapshot(data) {
       running: !!scan.running,
       error: scan.error || null,
       last_scan: scan.last_scan || null,
-      disabled:
-        !!scan.running ||
-        !((services.upnp && services.upnp.enabled) || (services.cast && services.cast.enabled)),
+      disabled: !!scan.running || !(services.upnp && services.upnp.enabled),
     },
   };
 }

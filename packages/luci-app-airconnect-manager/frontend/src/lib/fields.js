@@ -301,7 +301,11 @@ export function createFields(t) {
         true,
       ),
     ],
-    shared,
+    shared.map((field) =>
+      field.name === 'codec'
+        ? { ...field, options: field.options.filter((item) => item.value !== 'pcm') }
+        : field,
+    ),
     [
       flag(
         'stop_receiver',

@@ -70,7 +70,9 @@ export function buildCanonicalConfig(uci) {
     }
     const item = { section: s['.name'] };
     for (const field of DEVICE_KEYS) {
-      if (s[field] != null) item[field] = s[field];
+      // sections() can still contain an option queued for deletion.
+      const value = uci.get('airconnect-manager', item.section, field);
+      if (value != null) item[field] = value;
     }
     devices.push(item);
   });

@@ -133,7 +133,11 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
       <div className="ac-rail-bottom">
         <span className={'ac-dot ' + (running ? 'ac-dot-neutral' : 'ac-dot-positive')} />
         <span>
-          {scanState.disabled ? _('Enable an engine to scan') : _('Discovery is available')}
+          {scanState.running
+            ? _('Scanning speakers')
+            : scanState.disabled
+              ? _('Enable UPnP to scan')
+              : _('Discovery is available')}
         </span>
       </div>
     </aside>

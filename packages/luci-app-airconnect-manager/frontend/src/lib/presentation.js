@@ -125,10 +125,7 @@ export function createPresentation(t) {
   function scanDisabled(scan, services) {
     const state = scan || {};
     const engines = services || {};
-    return (
-      !!state.running ||
-      !((engines.upnp && engines.upnp.enabled) || (engines.cast && engines.cast.enabled))
-    );
+    return !!state.running || !(engines.upnp && engines.upnp.enabled);
   }
 
   return {

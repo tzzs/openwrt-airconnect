@@ -296,7 +296,7 @@ const buildStatus = function(options) {
 		version: stringOrNull(options.version, 64),
 		services: {
 			upnp: {
-				enabled: truthy(main.airupnp),
+				enabled: truthy(main.airupnp ?? (type(options.uciMain) == 'object')),
 				running: triState(state.upnp),
 				broadcasting: engineBroadcasting.upnp
 			},
@@ -484,7 +484,7 @@ const actionSatisfied = function(action, serviceState, uciMain) {
 	let main = type(uciMain) == 'object' && uciMain != null ? uciMain : {};
 	let expected = [];
 	if (truthy(main.enabled)) {
-		if (truthy(main.airupnp))
+		if (truthy(main.airupnp ?? true))
 			push(expected, 'upnp');
 		if (truthy(main.aircast))
 			push(expected, 'cast');

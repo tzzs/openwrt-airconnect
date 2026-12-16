@@ -16,7 +16,7 @@
 //
 // What it extracts
 // ----------------
-// Every `_('...')` call in frontend/src/** and in the LuCI views under
+// Every `_('...')` or `t('...')` call in frontend/src/** and in the LuCI views under
 // htdocs/luci-static/resources/view/**. The front-end has its own built-in
 // Chinese table (frontend/src/lib/i18n.js) so the page can switch language
 // without a round trip to the router; this catalogue is the translation that
@@ -65,7 +65,7 @@ function fail(message) {
  * translated anyway, because the translator would have to guess where the
  * variable goes, so the pattern deliberately excludes it.
  */
-const CALL = /_\(\s*'((?:\\.|[^'\\])*)'\s*,?\s*\)/g;
+const CALL = /\b(?:_|t)\(\s*'((?:\\.|[^'\\])*)'\s*,?\s*\)/g;
 
 function collect(directory, out) {
   for (const path of listSources(directory)) {
@@ -150,6 +150,10 @@ function renderEntries(strings) {
 }
 
 const strings = collect(FRONTEND, new Map());
+// Field and section descriptors also pass translated labels by variable.
+for (const id of Object.keys(ZH)) {
+  if (!strings.has(id)) strings.set(id, [relative(PKG, TABLE).split('\\').join('/')]);
+}
 for (const path of readdirSorted(VIEWS)) {
   if (!path.endsWith('.js')) continue;
   const full = join(VIEWS, path);

@@ -68,7 +68,7 @@ import os
 import re
 import sys
 frontend, view, pot = sys.argv[1:]
-pattern = re.compile(r"_\(\s*'((?:\\.|[^'\\])*)'\s*\)")
+pattern = re.compile(r"\b(?:_|t)\(\s*'((?:\\.|[^'\\])*)'\s*\)")
 strings = set()
 for base, dirs, files in os.walk(frontend):
     for name in files:

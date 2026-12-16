@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EditLock } from './components/field.jsx';
 import { Alert } from './components/feedback.jsx';
 import { PageChrome } from './components/chrome.jsx';
 import { ThemeContext } from './components/theme-context.jsx';
@@ -31,7 +32,11 @@ export function App({ context }) {
   const [mode, setMode] = useState(() => modeFromLocation(window.location));
 
   useEffect(() => {
-    const syncMode = () => setMode(window.location.hash === '#settings' ? 'settings' : 'overview');
+    // Old LuCI bookmarks use a path alias. Convert it to the single-view URL.
+    const canonical = window.location.pathname.replace(/\/settings\/?$/, '');
+    if (canonical !== window.location.pathname)
+      window.history.replaceState(null, '', canonical + window.location.search + '#settings');
+    const syncMode = () => setMode(modeFromLocation(window.location));
     window.addEventListener('hashchange', syncMode);
     window.addEventListener('popstate', syncMode);
     return () => {
@@ -111,7 +116,8 @@ export function App({ context }) {
   const [busy, setBusy] = useState(false);
   const [logs, setLogs] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const saving = useRef(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   // The poller owns the four polling promises (interval, hidden tab, one
   // request in flight, backoff). It only ever touches the live snapshot and
@@ -126,15 +132,14 @@ export function App({ context }) {
           setStatus(snapshot.status);
           setScan(snapshot.scan);
           setStatusError(null);
+          setLastUpdated(new Date().toLocaleTimeString());
         },
         onError: (error) => {
-          setStatusError(
-            t('Status unavailable. Displayed information may be stale. ') + message(error),
-          );
+          setStatusError(message(error));
         },
         isHidden: () => typeof document !== 'undefined' && document.hidden === true,
       }),
-    [services, t],
+    [services],
   );
 
   const refresh = useCallback(() => poller.tick(), [poller]);
@@ -185,6 +190,7 @@ export function App({ context }) {
 
   const setMain = useCallback(
     (field, value) => {
+      if (saving.current) return;
       setMainValues((previous) => Object.assign({}, previous, { [field]: value }));
       services.set('main', field, value);
       dirty();
@@ -194,6 +200,7 @@ export function App({ context }) {
 
   const setDevice = useCallback(
     (section, field, value) => {
+      if (saving.current) return;
       if (section == null) return;
       setDeviceValues((previous) =>
         Object.assign({}, previous, {
@@ -210,6 +217,7 @@ export function App({ context }) {
 
   const configure = useCallback(
     (device) => {
+      if (saving.current) return;
       const sid = services.add('device');
       services.set(sid, 'engine', device.engine);
       services.set(sid, 'udn', device.udn);
@@ -268,6 +276,9 @@ export function App({ context }) {
         throw new Error(errors.join('\n'));
       }
       await services.save();
+      // uci.save() replaces anonymous section IDs. Rebind the form while
+      // preserving selection by engine + UDN before accepting another edit.
+      await reload();
       setSaveState({ text: t('Saved; pending apply'), tone: 'idle' });
       await services.changesInit();
     } catch (error) {
@@ -275,34 +286,32 @@ export function App({ context }) {
       services.notify(message(error), 'danger');
       throw error;
     }
-  }, [services, buildConfig, t]);
+  }, [services, buildConfig, reload, t]);
 
-  const handleSaveApply = useCallback(
-    async (rollback) => {
-      await handleSave();
-      try {
-        setSaveState({ text: t('Applying…'), tone: 'idle' });
-        await services.changesApply(rollback);
-        // LuCI owns apply/rollback notifications; a status read only
-        // reports processes.
-        setSaveState({
-          text: t('Apply requested — check LuCI confirmation'),
-          tone: 'idle',
-        });
-        await refresh();
-      } catch (error) {
-        setSaveState({
-          text: t('Apply failed — changes remain pending'),
-          tone: 'warning',
-        });
-        throw error;
-      }
-    },
-    [handleSave, services, refresh, t],
-  );
+  const handleSaveApply = useCallback(async () => {
+    await handleSave();
+    try {
+      setSaveState({ text: t('Applying…'), tone: 'idle' });
+      await services.changesApply(true);
+      // LuCI owns apply/rollback notifications; a status read only
+      // reports processes.
+      setSaveState({
+        text: t('Apply requested — check LuCI confirmation'),
+        tone: 'idle',
+      });
+      await refresh();
+    } catch (error) {
+      setSaveState({
+        text: t('Apply failed — changes remain pending'),
+        tone: 'warning',
+      });
+      throw error;
+    }
+  }, [handleSave, services, refresh, t]);
 
   const runAction = useCallback(
     async (action) => {
+      if (saving.current) return;
       setBusy(true);
       try {
         const result = await services.action(action);
@@ -319,6 +328,7 @@ export function App({ context }) {
   );
 
   const runScan = useCallback(async () => {
+    if (saving.current) return;
     setBusy(true);
     try {
       const result = await services.scan();
@@ -346,8 +356,16 @@ export function App({ context }) {
   const duplicates = useMemo(() => duplicateNames(model), [model]);
 
   const mainFields = useMemo(
-    () => withInterfaceSelect(fields.main, interfaceOptions),
-    [fields, interfaceOptions],
+    () =>
+      withInterfaceSelect(
+        fields.main.map((field) =>
+          field.name === 'codec' && mainValues.aircast === '1'
+            ? { ...field, options: field.options.filter((item) => item.value !== 'pcm') }
+            : field,
+        ),
+        interfaceOptions,
+      ),
+    [fields, interfaceOptions, mainValues.aircast],
   );
 
   useEffect(() => {
@@ -372,11 +390,18 @@ export function App({ context }) {
     [configure, setDevice],
   );
 
-  const withBusy = (task) => {
+  const withBusy = async (task) => {
+    if (saving.current || busy) return;
+    saving.current = true;
     setBusy(true);
-    task()
-      .catch(() => {})
-      .finally(() => setBusy(false));
+    try {
+      await task();
+    } catch {
+      // The action has already updated the status or shown a notification.
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
 
   if (fatal) {
@@ -410,16 +435,23 @@ export function App({ context }) {
         onLanguageChange={setLanguage}
         onThemeChange={setThemePreference}
         t={t}
-        status={status}
+        status={statusError === null ? status : null}
         saveState={saveState}
         busy={busy}
         onSave={() => withBusy(handleSave)}
-        onSaveApply={() => withBusy(() => handleSaveApply(false))}
+        onSaveApply={() => withBusy(handleSaveApply)}
         onReset={() => window.location.reload()}
         onRefresh={mode === 'overview' ? () => refresh() : null}
         onBack={mode === 'settings' ? () => navigate('overview') : null}
       >
-        {body}
+        {statusError !== null && (
+          <Alert tone="destructive">
+            {t('Status unavailable. Displayed information may be stale. ')}
+            {statusError} {lastUpdated && t('Last update') + ' ' + lastUpdated}
+          </Alert>
+        )}
+        {mode === 'overview' && scan.error && <Alert>{presentation.scanStatus(scan).text}</Alert>}
+        <EditLock.Provider value={busy}>{body}</EditLock.Provider>
       </PageChrome>
     </ThemeContext.Provider>
   );

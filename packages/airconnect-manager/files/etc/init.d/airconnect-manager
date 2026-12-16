@@ -75,7 +75,7 @@ valid_interface() {
 load_config() {
 	config_load "${CONFIG_NAME}"
 	config_get_bool ENABLED main enabled 0
-	config_get_bool AIRUPNP main airupnp 0
+	config_get_bool AIRUPNP main airupnp 1
 	config_get_bool AIRCAST main aircast 0
 	config_get INTERFACE main interface "${DEFAULT_INTERFACE}"
 	if ! valid_interface "${INTERFACE}"; then

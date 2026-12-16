@@ -424,8 +424,15 @@ test('action reports failure when a stop leaves an engine running', () => {
 test('scan refuses when both engines are disabled', () => {
 	let root = sandbox();
 	stub({ main: { enabled: '1', airupnp: '0', aircast: '0' } });
-	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'No discovery engine is enabled' });
+	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'UPnP discovery is disabled' });
 	assert(fs.stat(root + '/var/lib/airconnect-manager/scan.lock') == null, 'a refused scan took the lock');
+});
+
+test('Cast-only settings do not initiate an SSDP scan', () => {
+	let root = sandbox();
+	stub({ main: { enabled: '1', airupnp: '0', aircast: '1' } });
+	deepEqual(plugin().scan.call({ args: {} }), { ok: false, error: 'UPnP discovery is disabled' });
+	assert(fs.stat(root + '/var/lib/airconnect-manager/scan.lock') == null, 'took scan lock');
 });
 
 test('scan refuses an invalid interface token through config.uc', () => {

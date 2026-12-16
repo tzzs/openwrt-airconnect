@@ -32,6 +32,16 @@ const VALID_LANGS = new Set(LANGUAGES.map((entry) => entry.value));
 // copies it into po/zh_Hans, so the bundle and the catalogue cannot disagree
 // about a translation.
 export const ZH = {
+  'Choose a format other than PCM for Chromecast.': 'Chromecast 不支持 PCM，请选择其他音频格式。',
+  'Last update': '上次更新',
+  Stop: '停止',
+  'Last device playback observation': '最近一次设备播放检测',
+  'Enable the service and an engine in Global settings first.':
+    '请先在全局设置中启用服务和至少一个引擎。',
+  'Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine.':
+    '扫描 UPnP 和 DLNA 音箱。Chromecast 由 Cast 引擎单独发现。',
+  'Enable UPnP in Global settings to scan.': '请先在全局设置中启用 UPnP 再扫描。',
+  'Enable UPnP to scan': '启用 UPnP 后即可扫描',
   '-1: no content-length (default)': '-1：无 content-length（默认）',
   '-3: chunked encoding': '-3：分块传输',
   '0: fixed dummy length': '0：固定的虚拟长度',

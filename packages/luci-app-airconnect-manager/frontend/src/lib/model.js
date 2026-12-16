@@ -37,7 +37,8 @@ export function readState(access) {
     });
     const values = {};
     for (const key of DEVICE_KEYS) {
-      if (section[key] != null) values[key] = section[key];
+      const value = access.get(section['.name'], key);
+      if (value != null) values[key] = value;
     }
     devices[section['.name']] = values;
   });

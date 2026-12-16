@@ -476,8 +476,8 @@ function runScanWorker() {
 	let failure = null;
 	try {
 		let normalized = normalizeConfig(loadUciConfig());
-		if (!length(enabledEngines(normalized.main)))
-			die('no discovery engine is enabled');
+		if (!normalized.main.airupnp)
+			die('UPnP discovery is disabled');
 		let address = interfaceAddress(ubusConnect(), normalized.main.interface);
 		let devices = discovery.discover(address, normalized.main.interface);
 		let playbackBudget = 4, playbackChecks = 0;
@@ -652,8 +652,8 @@ function scan() {
 		// The interface token and the engine selection are validated by
 		// config.uc, so an unusable configuration is rejected here rather than
 		// silently scanning with defaults.
-		if (!length(enabledEngines(normalized.main)))
-			return { ok: false, error: 'No discovery engine is enabled' };
+		if (!normalized.main.airupnp)
+			return { ok: false, error: 'UPnP discovery is disabled' };
 		if (scanRunning())
 			return { ok: false, error: 'A scan is already running' };
 		if (!ensureDir(STATE_DIR))

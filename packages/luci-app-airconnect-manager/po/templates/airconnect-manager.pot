@@ -29,6 +29,18 @@ msgstr ""
 msgid "Advanced"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Advanced audio settings"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Advanced settings"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "AirBridge"
+msgstr ""
+
 #: frontend/src/components/workspace.jsx
 msgid "AirBridge health overview"
 msgstr ""
@@ -39,6 +51,10 @@ msgstr ""
 
 #: frontend/src/lib/presentation.js
 msgid "AirPlay"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+msgid "AirPlay bridge"
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
@@ -53,6 +69,10 @@ msgstr ""
 msgid "AirPlay broadcast (UPnP)"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "AirPlay lists these receivers under one name. Give each speaker its own name."
+msgstr ""
+
 #: frontend/src/lib/fields.js
 msgid "AirPlay name"
 msgstr ""
@@ -65,13 +85,37 @@ msgstr ""
 msgid "Another AirConnect instance was detected."
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Applied when a speaker does not define its own value."
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Apply failed — changes remain pending"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Apply requested — check LuCI confirmation"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Applying…"
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "Audio and compatibility"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Audio defaults"
 msgstr ""
 
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 msgid "Audio format"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+msgid "Back to devices"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -107,12 +151,20 @@ msgstr ""
 msgid "Choose -3 (chunked), -1 (no content-length) or 0 (fixed length)."
 msgstr ""
 
+#: frontend/src/components/settings-page.jsx
+msgid "Choose a format other than PCM for Chromecast."
+msgstr ""
+
 #: frontend/src/lib/rules.js
 msgid "Choose error, warn, info or debug."
 msgstr ""
 
 #: frontend/src/lib/rules.js
 msgid "Choose off (0) or on (1)."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Choose which bridge engines are available on this router."
 msgstr ""
 
 #: frontend/src/components/rail.jsx
@@ -146,12 +198,44 @@ msgstr ""
 msgid "Clear search"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Close settings"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Compatibility"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Compatibility and detail options. Leave the defaults unless a speaker needs them."
+msgstr ""
+
 #: frontend/src/lib/fields.js
 msgid "Compatibility only. Change this when a UPnP speaker cannot play at all; the default works for most devices."
 msgstr ""
 
 #: frontend/src/lib/fields.js
 msgid "Compatibility option, both engines. Turning it off can change pause and track-change behaviour, so keep it on unless a speaker misbehaves."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Configuration"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Configuration validation failed."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Configure speaker"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Could not load settings. "
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Could not start discovery."
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -163,12 +247,20 @@ msgstr ""
 msgid "Create a local profile to give it an AirPlay name, set its volume and choose how it bridges audio."
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Dark"
+msgstr ""
+
 #: frontend/src/lib/fields.js
 msgid "Default maximum volume, from 1 to 100."
 msgstr ""
 
 #: frontend/src/lib/fields.js
 msgid "Default media volume, from 0 to 1. This is not a volume limit."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Defaults for every speaker without a local override."
 msgstr ""
 
 #: frontend/src/components/device.jsx
@@ -179,12 +271,28 @@ msgstr ""
 msgid "Device identifier"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Device identifier (UDN)"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Diagnostics"
+msgstr ""
+
 #: frontend/src/lib/presentation.js
 msgid "Disabled"
 msgstr ""
 
 #: frontend/src/lib/presentation.js
 msgid "Discovered"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Discovered on your network. Configure this speaker to override its AirPlay name and volume."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Discovery error"
 msgstr ""
 
 #: frontend/src/components/rail.jsx
@@ -204,16 +312,28 @@ msgid "Enable AirConnect"
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
+msgid "Enable UPnP in Global settings to scan."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
 msgid "Enable UPnP or Chromecast discovery in Global settings first."
 msgstr ""
 
 #: frontend/src/components/rail.jsx
+msgid "Enable UPnP to scan"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
 msgid "Enable an engine to scan"
 msgstr ""
 
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 msgid "Enable bridging"
+msgstr ""
+
+#: frontend/src/components/service-panel.jsx
+msgid "Enable the service and an engine in Global settings first."
 msgstr ""
 
 #: frontend/src/components/service-panel.jsx
@@ -236,8 +356,20 @@ msgstr ""
 msgid "Find the speakers on your network"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Find your speakers"
+msgstr ""
+
 #: frontend/src/lib/fields.js
 msgid "Format: 1000:2000. Lower values may cause audio dropouts."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "General settings"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Global defaults apply unless a speaker has its own override."
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
@@ -261,14 +393,23 @@ msgstr ""
 msgid "Highest UPnP MediaRenderer version to search. The Chromecast engine ignores this."
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "How much detail the service writes to its log."
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "IP address"
 msgstr ""
 
+#: frontend/src/App.jsx
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 msgid "Inherit global setting"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Interface"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -284,11 +425,23 @@ msgid "Last check error"
 msgstr ""
 
 #: frontend/src/components/device.jsx
+msgid "Last device playback observation"
+msgstr ""
+
+#: frontend/src/components/device.jsx
 msgid "Last discovered"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Last scan"
 msgstr ""
 
 #: frontend/src/lib/presentation.js
 msgid "Last scan: "
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Last update"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -314,9 +467,17 @@ msgstr ""
 msgid "Let the timing reference drift"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Light"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 #: frontend/src/components/service-panel.jsx
 msgid "Load recent logs"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Loading speakers and status…"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -325,6 +486,14 @@ msgstr ""
 
 #: frontend/src/components/service-panel.jsx
 msgid "Logs appear here when requested."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Logs are loaded only when requested."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Manager version"
 msgstr ""
 
 #: frontend/src/components/device.jsx
@@ -337,6 +506,18 @@ msgstr ""
 
 #: frontend/src/components/device.jsx
 msgid "Model"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "More than one speaker uses the same AirPlay name."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Network and discovery"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "No"
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
@@ -363,6 +544,10 @@ msgstr ""
 msgid "No speakers discovered yet."
 msgstr ""
 
+#: frontend/src/App.jsx
+msgid "No unsaved changes"
+msgstr ""
+
 #: frontend/src/lib/presentation.js
 msgid "Not broadcasting"
 msgstr ""
@@ -371,6 +556,7 @@ msgstr ""
 msgid "Not currently discovered"
 msgstr ""
 
+#: frontend/src/components/device.jsx
 #: frontend/src/lib/presentation.js
 msgid "Not playing"
 msgstr ""
@@ -382,8 +568,16 @@ msgstr ""
 msgid "Not provided"
 msgstr ""
 
+#: frontend/src/App.jsx
+msgid "Not saved — check settings"
+msgstr ""
+
 #: frontend/src/lib/fields.js
 msgid "Off (0)"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Older log lines were omitted."
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -394,6 +588,10 @@ msgstr ""
 msgid "Optional http:// or https:// image the speaker fetches itself. Leave empty for none. The router never downloads it."
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Options for hardware that misbehaves. Leave the defaults unless a speaker needs them."
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "Original name"
 msgstr ""
@@ -402,12 +600,30 @@ msgstr ""
 msgid "Playback"
 msgstr ""
 
+#: frontend/src/components/device.jsx
 #: frontend/src/lib/presentation.js
 msgid "Playing"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Rail menu"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Ready to discover"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Recent AirConnect logs"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Recent logs"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+#: frontend/src/components/chrome.jsx
+msgid "Refresh status"
 msgstr ""
 
 #: frontend/src/lib/rules.js
@@ -424,18 +640,41 @@ msgstr ""
 msgid "Reported by the last discovery response."
 msgstr ""
 
-#: frontend/src/components/service-panel.jsx
-#: frontend/src/components/service-panel.jsx
+#: frontend/src/components/chrome.jsx
+#: frontend/src/components/chrome.jsx
+msgid "Reset"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Restart"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Restart service"
 msgstr ""
 
 #: frontend/src/lib/presentation.js
 msgid "Running"
 msgstr ""
 
+#: frontend/src/components/chrome.jsx
+msgid "Save"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+msgid "Save and apply"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Saved; pending apply"
+msgstr ""
+
 #: frontend/src/lib/presentation.js
 msgid "Scan failed: "
+msgstr ""
+
+#: frontend/src/components/workspace.jsx
+msgid "Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine."
 msgstr ""
 
 #: frontend/src/components/rail.jsx
@@ -443,8 +682,13 @@ msgid "Scan for speakers"
 msgstr ""
 
 #: frontend/src/components/rail.jsx
+#: frontend/src/components/rail.jsx
 #: frontend/src/components/workspace.jsx
 msgid "Scanning speakers"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Scanning…"
 msgstr ""
 
 #: frontend/src/components/rail.jsx
@@ -461,12 +705,32 @@ msgstr ""
 msgid "Sends the title and artist to the speaker. Both engines read this. A speaker may still show nothing."
 msgstr ""
 
+#: frontend/src/App.jsx
+msgid "Service action failed."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Service actions"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Service actions use the last applied settings. Stopping or restarting briefly disconnects AirPlay."
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "Service and discovery"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Service control"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+msgid "Service running"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Service running does not confirm AirPlay availability or playback."
 msgstr ""
 
 #: frontend/src/components/service-panel.jsx
@@ -474,8 +738,20 @@ msgstr ""
 msgid "Service status"
 msgstr ""
 
+#: frontend/src/components/chrome.jsx
+msgid "Service stopped"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Set the AirPlay name and volume for each speaker."
+msgstr ""
+
 #: frontend/src/components/device.jsx
 msgid "Set up this speaker"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Settings"
 msgstr ""
 
 #: frontend/src/components/service-panel.jsx
@@ -492,12 +768,32 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/lib/i18n.js
 msgid "Start a discovery scan to see compatible UPnP and Chromecast speakers. They will appear here with a separate profile for each receiver."
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
 msgid "Start discovery"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Start service"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Status unavailable. Displayed information may be stale. "
+msgstr ""
+
+#: frontend/src/components/service-panel.jsx
+msgid "Stop"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Stop service"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Stop the existing instance before starting these engines."
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -512,8 +808,16 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
+#: frontend/src/lib/i18n.js
+msgid "System"
+msgstr ""
+
 #: frontend/src/components/settings-page.jsx
 msgid "The configuration could not be read. Reload the page and try again."
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "The log response was invalid."
 msgstr ""
 
 #: frontend/src/components/device.jsx
@@ -522,6 +826,10 @@ msgstr ""
 
 #: frontend/src/components/device.jsx
 msgid "This speaker is discovered"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Turn on a discovery engine in Settings, then scan. Keep your speaker online on the same LAN and enable DLNA when required."
 msgstr ""
 
 #: frontend/src/components/workspace.jsx
@@ -553,6 +861,8 @@ msgstr ""
 msgid "UPnP volume limit"
 msgstr ""
 
+#: frontend/src/components/chrome.jsx
+#: frontend/src/components/device.jsx
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 msgid "Unknown"
@@ -565,6 +875,10 @@ msgstr ""
 #: frontend/src/components/device.jsx
 #: frontend/src/components/rail.jsx
 msgid "Unnamed speaker"
+msgstr ""
+
+#: frontend/src/App.jsx
+msgid "Unsaved changes"
 msgstr ""
 
 #: frontend/src/lib/rules.js
@@ -603,12 +917,24 @@ msgstr ""
 msgid "Using the original speaker name."
 msgstr ""
 
+#: frontend/src/App.jsx
+msgid "Validating…"
+msgstr ""
+
 #: frontend/src/components/workspace.jsx
 msgid "Version unknown"
 msgstr ""
 
 #: frontend/src/lib/fields.js
 msgid "Volume limit"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Workspace"
+msgstr ""
+
+#: frontend/src/lib/i18n.js
+msgid "Yes"
 msgstr ""
 
 #: frontend/src/components/workspace.jsx

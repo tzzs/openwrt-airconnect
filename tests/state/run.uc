@@ -341,6 +341,10 @@ test('conflicts are copied in order and non-strings are dropped', () => {
 	deepEqual(status.conflicts, ["Legacy service 'airconnect' is running.", 'Legacy binaries found in /usr/bin.']);
 });
 
+test('UPnP defaults to on consistently when no option was saved', () => {
+	assert(buildStatus({uciMain:{ enabled:'1' }}).services.upnp.enabled === true);
+});
+
 test('buildStatus tolerates empty input and still returns the full shape', () => {
 	let status = buildStatus({});
 	deepEqual(keys(status), ['enabled', 'interface', 'version', 'services', 'scan', 'playback',
