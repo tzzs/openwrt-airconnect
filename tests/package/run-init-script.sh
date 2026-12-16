@@ -44,6 +44,12 @@ make_sandbox() {
 	mkdir -p "${sandbox}/usr/libexec/airconnect" "${sandbox}/usr/share/airconnect-manager" \
 		"${sandbox}/var/run" "${sandbox}/etc/config"
 	printf '%s\n' "$1" >"${sandbox}/render-mode.txt"
+	mkdir -p "${sandbox}/usr/bin"
+	cat >"${sandbox}/usr/bin/ucode" <<-'CHECK'
+		#!/bin/sh
+		[ "$2" = check-conflicts ] && [ ! -f "$AIRCONNECT_MANAGER_ROOT/conflict" ]
+	CHECK
+	chmod +x "${sandbox}/usr/bin/ucode"
 
 	for engine in airupnp aircast; do
 		printf '#!/bin/sh\nexit 0\n' >"${sandbox}/usr/libexec/airconnect/${engine}"
@@ -198,6 +204,18 @@ set_config() {
 }
 
 trap cleanup EXIT INT TERM
+
+sandbox=$(make_sandbox ok)
+set_config 1 1 0
+: >"${sandbox}/conflict"
+for operation in start_service reload_service; do
+	run_action "$operation"
+	expect_status "conflict on $operation" 1
+	expect_instances "conflict on $operation" ''
+done
+run_action stop_service
+expect_status 'stop still available on conflict' 0
+cleanup
 
 # --- case 1: disabled right after installation ------------------------------
 sandbox=$(make_sandbox ok)

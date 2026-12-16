@@ -1070,6 +1070,63 @@ else
 	ok '--force-stop-new stops the new service'
 fi
 
+section 'refused repeated apply and invalid backup do not disturb playback'
+: >"${SB}/var/state/airconnect-manager.running"
+if ! run_script "$SB" --apply --force-stop-new >/dev/null && [ -f "$SB/var/state/airconnect-manager.running" ]; then
+	ok 'repeated apply refused before stopping the active manager'
+else
+	no 'repeated apply changed the running state'
+fi
+mv "$SB"/etc/airconnect-manager-backup/*/manifest.txt "$SB/removed-manifest"
+if ! run_script "$SB" --rollback >/dev/null && [ -f "$SB/var/state/airconnect-manager.running" ]; then
+	ok 'missing manifest refused before stopping the active manager'
+else
+	no 'rollback with missing manifest changed the running state'
+fi
+
+for op in stop disable docker; do
+	make_sandbox "failure-$op"
+	shim="$SB/etc/init.d/airconnect"
+	method="$op"
+	if [ "$op" = docker ]; then
+		shim="$SB/bin/docker"
+		method=stop
+	fi
+	{
+		printf '%s\n' '#!/bin/sh'
+		printf '[ "$1" != "%s" ] || exit 1\n' "$method"
+		cat "$shim"
+	} >"$SB/fail-shim"
+	cat "$SB/fail-shim" >"$shim"
+	if output=$(run_script "$SB" --apply); then
+		no "unexpected success after $op failure"
+	elif grep -q "option enabled '0'" "$SB/etc/config/airconnect-manager" &&
+		! printf '%s' "$output" | grep -q 'airconnect-manager start'; then
+		ok "$op failure leaves the manager disabled, without startup instructions"
+	else
+		no "unsafe state or advice after $op failure"
+	fi
+done
+
+make_sandbox nonmain
+cat >"$SB/etc/config/airconnect" <<'CONFIG'
+config airconnect 'config'
+	option enabled '1'
+	option speaker_udn 'uuid:speaker1'
+	option max_volume '40'
+CONFIG
+if output=$(run_script "$SB" --dry-run) && printf '%s' "$output" | grep -q 'device_legacy.max_volume=40'; then
+	ok 'historical speaker_udn keeps the volume device-scoped in the config section'
+else
+	no 'non-main section device mapping failed' "$output"
+fi
+echo "	option device_udn 'uuid:other'" >>"$SB/etc/config/airconnect"
+if run_script "$SB" --apply >/dev/null; then
+	no 'ambiguous device identity should refuse migration'
+else
+	ok 'refuses conflicting identifiers'
+fi
+
 # --- (8) refuses to run without root and without a sandbox -----------------
 
 section 'refuses to run as non-root on the real filesystem'

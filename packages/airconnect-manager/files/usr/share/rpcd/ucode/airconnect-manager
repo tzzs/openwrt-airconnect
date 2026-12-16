@@ -723,6 +723,8 @@ function action(action_name) {
 
 // `ARGV` is undefined when this file is loaded by rpcd rather than executed by
 // the ucode CLI, and referencing it is safe (it evaluates to null).
+if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'check-conflicts')
+	exit(length(detectConflicts(safeService())) ? 1 : 0);
 if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'scan-worker')
 	exit(runScanWorker());
 

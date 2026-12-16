@@ -120,14 +120,9 @@ sh /path/to/scripts/migrate-legacy.sh --apply
 
 ### 4. 移除旧包（脚本不做）
 
-`airconnect.manager` 后端在检测到旧服务、旧二进制或外来引擎进程时会拒绝 `start`/`restart`，
-所以必须先把旧包卸掉。**注意拦截只发生在 RPC 路径**（也就是 LuCI 页面发出的操作），init 脚本
-本身不检查：2026-10-26 在 iStoreOS 25.12.5 上实测，旧包仍在时 `/etc/init.d/airconnect-manager
-start` 返回 0 并真的启动了引擎，而 `ubus call airconnect.manager action '{"action":"start"}'`
-返回 `{"ok":false,"error":"Conflicting AirConnect instance detected"}`。
-
-后果是：跳过这一步不会报错，只会得到一个"进程在跑、但 LuCI 页面点重启必定失败"的服务。
-`status` 的 `conflicts` 字段会一直显示 `Legacy binaries found in /usr/bin.`。
+启动和配置重载共用 RPC 的冲突检查，旧服务、旧版二进制或外部引擎仍在时会拒绝启动。
+下方列表只用于核对包名。保留 `airconnect-engine`、`airconnect-manager`、`luci-app-airconnect-manager` 及新翻译包。
+迁移失败时新生成的配置保持禁用，先排除故障或回退。删除旧包前请保存旧安装文件。
 
 ```sh
 opkg list-installed | grep -i airconnect     # 24.10 / IPK
@@ -353,11 +348,11 @@ mode=600`、`legacy_enabled=yes`、`legacy_running=yes`，与旧文件一致（�
 
 ### 与本文件的偏差（实测与文档不符之处）
 
-1. **冲突拦截只发生在 RPC 路径，不在 init 脚本路径。** 旧包尚未卸载时：
+1. **旧版本实测记录，当前版本已为 init 加入同一检查。** 旧包尚未卸载时：
    `/etc/init.d/airconnect-manager start` 返回 0 并真的启动了引擎，而
    `ubus call airconnect.manager action '{"action":"start"}'` 返回
    `{"ok":false,"error":"Conflicting AirConnect instance detected"}`；`status.conflicts`
-   显示 `Legacy binaries found in /usr/bin.`。本文件第 4 步已按此改写。**现实含义**：跳过卸载
+   显示 `Legacy binaries found in /usr/bin.`。当时跳过卸载
    不会报错，只会得到一个"进程在跑、LuCI 点重启必定失败"的服务。
 2. **卸载旧包会把新服务一起停掉。** `apk del` 之后 `init status` 变 `inactive`、procd 实例消失。
    需要重新 `start`（卸载后 `conflicts` 已清空，RPC 的 `start` 恢复返回 `{"ok":true}`）。
