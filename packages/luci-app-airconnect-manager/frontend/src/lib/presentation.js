@@ -1,3 +1,5 @@
+import { scanDisabled } from './polling.js';
+
 /**
  * Every string the page shows about state, in one place.
  *
@@ -41,7 +43,8 @@ export function createPresentation(t) {
   // so a running process can never be read as an AirPlay advertisement.
 
   function serviceLabel(service) {
-    if (!service || !service.enabled) return _('Disabled');
+    if (!service) return _('Unknown');
+    if (!service.enabled) return _('Disabled');
     if (service.running === true) return _('Running');
     if (service.running === false) return _('Stopped');
     return _('Unknown');
@@ -120,15 +123,6 @@ export function createPresentation(t) {
     if (state.running) return { text: _('Discovery is in progress.'), role: 'status' };
     if (state.last_scan) return { text: _('Last scan: ') + time(state.last_scan), role: 'status' };
     return { text: _('No scan has been completed.'), role: 'status' };
-  }
-
-  function scanDisabled(scan, services) {
-    const state = scan || {};
-    const engines = services || {};
-    return (
-      !!state.running ||
-      !((engines.upnp && engines.upnp.enabled) || (engines.cast && engines.cast.enabled))
-    );
   }
 
   return {

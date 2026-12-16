@@ -22,7 +22,7 @@ The first supported target is OpenWrt/iStoreOS 25.12 on `aarch64_generic`.
 
 - The engine, manager, and LuCI packages are implemented; local SDK builds and installation of all four APKs (including Chinese translation) have been verified on iStoreOS 25.12.5 / aarch64.
 - The legacy service was migrated and replaced on the reference router. The new service starts at boot; rpcd methods, scanning, and logged-in LuCI page rendering were verified. S4 also confirmed Chinese translations and the three LuCI tabs.
-- Host tests and PR CI have passed. The release workflow is configured, but a successful remote Release/Pages publication and signed repository have not been verified.
+- Host tests and PR CI have passed. [APK release and Pages publication succeeded](https://github.com/tzzs/openwrt-airconnect/actions/runs/49399558458). Repository signing and Windows release uploads still need separate verification.
 - Still pending: real speaker discovery/playback and volume behavior, router performance measurements, upgrade configuration retention, migration rollback rehearsal, and save/apply/reset behavior in LuCI. The tested network had no discoverable UPnP/DLNA renderer.
 - Only `aarch64_generic` has been built and device-tested. `x86_64` and OpenWrt 24.10/IPK remain out of scope for the current build.
 
@@ -67,8 +67,12 @@ Root `npm` development dependencies are used only for code checks and are not in
 npm ci
 npm run lint
 npm run format:check
+npm --prefix packages/luci-app-airconnect-manager/frontend ci
+npm --prefix packages/luci-app-airconnect-manager/frontend run build
 npm test
 ```
+
+Run `npm run build` inside the frontend directory again after UI edits. To preview the built app with simulated devices, serve the repository root on localhost and open `/dev/`. The host test suite also requires a recent `ucode` as described in `scripts/run-tests.sh`.
 
 `npm run format` applies the configured formatting. Shell checks require `shellcheck` and `shfmt` locally; CI installs these tools automatically.
 

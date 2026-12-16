@@ -11,7 +11,8 @@ import {
 
 import { Button } from './ui/button.jsx';
 import { Switch } from './ui/switch.jsx';
-import { Field } from './field.jsx';
+import { useContext } from 'react';
+import { EditLock, Field } from './field.jsx';
 
 /**
  * The speaker's own configuration.
@@ -37,6 +38,7 @@ export function DeviceEditor({
       : function (s) {
           return s;
         };
+  const locked = useContext(EditLock);
   const list = fields || [];
   const primary = list.filter((field) => field.group === 'primary');
   const advanced = list.filter((field) => field.group !== 'primary');
@@ -55,7 +57,11 @@ export function DeviceEditor({
             'Create a local profile to give it an AirPlay name, set its volume and choose how it bridges audio.',
           )}
         </p>
-        <Button type="button" onClick={() => onChange(null, '__configure__', device)}>
+        <Button
+          type="button"
+          disabled={locked}
+          onClick={() => onChange(null, '__configure__', device)}
+        >
           <Settings2 />
           {_('Set up this speaker')}
         </Button>
@@ -72,6 +78,7 @@ export function DeviceEditor({
             <p>{_('The settings you are most likely to change.')}</p>
           </div>
           <Switch
+            disabled={locked}
             id={'device-enabled-' + sectionId}
             checked={(values && values.enabled) !== '0'}
             onCheckedChange={(checked) => set('enabled', checked ? '1' : '0')}
@@ -176,10 +183,22 @@ export function DeviceHero({ device, presentation, t }) {
         </span>
         <h1>{device.name || device.original_name || _('Unnamed speaker')}</h1>
         <p>
-          {device.original_name && device.original_name !== device.name
+          {device.name && device.original_name !== device.name
             ? _('AirPlay name override is active.')
             : _('Using the original speaker name.')}
         </p>
+        {device.engine === 'upnp' && (
+          <p>
+            {_('Last device playback observation')} ·{' '}
+            {device.online === true &&
+            device.playback_observed_at &&
+            typeof device.playback_state === 'boolean'
+              ? (device.playback_state ? _('Playing') : _('Not playing')) +
+                ' · ' +
+                presentation.time(device.playback_observed_at)
+              : _('Unknown')}
+          </p>
+        )}
       </div>
       <div className="ac-hero-state">
         <span className={'ac-hero-pill ' + (device.online === true ? 'is-positive' : 'is-neutral')}>

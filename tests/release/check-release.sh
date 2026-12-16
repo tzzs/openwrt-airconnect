@@ -237,16 +237,35 @@ fi
 
 # The upload step must use the built-in token, not a custom secret: a fork has
 # no such secret and would fail on the last step of a successful build.
-if grep -q 'secrets.GITHUB_TOKEN' .github/workflows/release.yml; then
-	if grep -qvE 'GITHUB_TOKEN' .github/workflows/release.yml ||
-		! grep -qE 'secrets\.[A-Z_]+' <(grep -v 'GITHUB_TOKEN' .github/workflows/release.yml); then
-		ok 'release.yml uses no secret other than GITHUB_TOKEN'
-	else
-		no 'release.yml uses no secret other than GITHUB_TOKEN' \
-			"$(grep -oE 'secrets\.[A-Z_]+' .github/workflows/release.yml | grep -v GITHUB_TOKEN | sort -u | tr '\n' ' ')"
-	fi
+check_release_tokens() {
+	# Check every reference, including multiple references on the same line.
+	awk '
+	{
+		if ($0 ~ /secrets[[:space:]]*\[/) exit 1
+		while (match($0, /secrets[.][[:alnum:]_]+/)) {
+			if (substr($0, RSTART, RLENGTH) != "secrets.GITHUB_TOKEN") exit 1
+			found=1
+			$0=substr($0, RSTART+RLENGTH)
+		}
+	}
+	END { if (!found) exit 1 }'
+}
+if check_release_tokens <.github/workflows/release.yml &&
+	! printf '%s\n' 'secrets.GITHUB_TOKEN secrets.DUMMY_TOKEN' | check_release_tokens &&
+	! printf '%s\n' 'secrets["DUMMY"] secrets.GITHUB_TOKEN' | check_release_tokens; then
+	ok 'release.yml uses no secret other than GITHUB_TOKEN'
 else
-	no 'release.yml uses no secret other than GITHUB_TOKEN' 'GITHUB_TOKEN not referenced'
+	no 'release.yml uses no secret other than GITHUB_TOKEN' 'missing or unexpected token'
+fi
+
+if grep -q "hashFiles('scripts/sdk.sha256')" .github/workflows/release.yml &&
+	grep -q 'scripts/sdk.sha256' scripts/build-local.sh &&
+	grep -Eq '^[0-9a-f]{64}  openwrt-sdk-' scripts/sdk.sha256 &&
+	grep -q '/tmp/sdk.tar.zst | sha256sum -c -' .github/workflows/release.yml &&
+	grep -q '"$SDK_TARBALL" | sha256sum -c -' scripts/build-local.sh; then
+	ok 'SDK download and cache use the pinned checksum'
+else
+	no 'SDK download and cache use the pinned checksum' 'missing SDK digest check'
 fi
 
 # ---------------------------------------------------------------------------

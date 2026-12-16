@@ -120,14 +120,9 @@ sh /path/to/scripts/migrate-legacy.sh --apply
 
 ### 4. 移除旧包（脚本不做）
 
-`airconnect.manager` 后端在检测到旧服务、旧二进制或外来引擎进程时会拒绝 `start`/`restart`，
-所以必须先把旧包卸掉。**注意拦截只发生在 RPC 路径**（也就是 LuCI 页面发出的操作），init 脚本
-本身不检查：2026-10-26 在 iStoreOS 25.12.5 上实测，旧包仍在时 `/etc/init.d/airconnect-manager
-start` 返回 0 并真的启动了引擎，而 `ubus call airconnect.manager action '{"action":"start"}'`
-返回 `{"ok":false,"error":"Conflicting AirConnect instance detected"}`。
-
-后果是：跳过这一步不会报错，只会得到一个"进程在跑、但 LuCI 页面点重启必定失败"的服务。
-`status` 的 `conflicts` 字段会一直显示 `Legacy binaries found in /usr/bin.`。
+启动和配置重载共用 RPC 的冲突检查，旧服务、旧版二进制或外部引擎仍在时会拒绝启动。
+下方列表只用于核对包名。保留 `airconnect-engine`、`airconnect-manager`、`luci-app-airconnect-manager` 及新翻译包。
+迁移失败时新生成的配置保持禁用，先排除故障或回退。删除旧包前请保存旧安装文件。
 
 ```sh
 opkg list-installed | grep -i airconnect     # 24.10 / IPK
@@ -208,8 +203,9 @@ docker ps --format '{{.Names}}|{{.Image}}'
 
 ### 2. 扫描能找到预期的音箱
 
-在 LuCI 页面（AirBridge 管理 → 诊断）点“重新扫描”，或通过 RPC 触发。对照预检第 5 步记录的
-名单：数量与名字都要对得上。
+启用 UPnP 后，在 LuCI 的 AirBridge 管理页面点击“扫描音箱”，对照预检名单核对设备数量和名称。
+
+仅启用 Chromecast 时，Cast 引擎自行发现音箱。页面上的“检查 AirPlay 广播”只检查广播，不会扫描 DLNA 设备或更新它们的发现时间。请在服务状态中查看 Chromecast 的广播结果，再到 iOS 的 AirPlay 菜单核实音箱。
 
 扫描为空时**不要**先改防火墙、DNS 或关掉隔离；先确认音箱在线、与路由器在同一网段、DLNA/UPnP
 开启。扫描结果按 UDN 去重，同一台音箱不会因为换了 IP 出现两次。
@@ -233,11 +229,11 @@ sh /path/to/scripts/migrate-legacy.sh --rollback
 
 `--rollback` 会：
 
-1. 若新服务在运行，先 `stop` 它（绝不让两套同时广播）；
+1. 校验备份和文件权限，检查需要恢复的旧服务脚本与容器，预先写好待恢复的配置。预检失败会保留新服务的运行状态。全部就绪后才停止新服务；
 2. 按 `manifest.txt` 恢复 `/etc/config/airconnect` 与 `/etc/config/airconnect-manager` 的**原始
    字节**与原权限位；
 3. 旧服务原本开机启用则 `enable`，原本在运行则 `start`；
-4. 把备份目录标记为 `rolled-back`（目录本身保留，供审计）。
+4. 重新启动原先运行的旧容器，成功后把备份目录标记为 `rolled-back`（目录本身保留，供审计）。
 
 `--rollback` 是幂等的：没有待回退的备份时打印 `nothing to roll back` 并以 0 退出；重复执行不会
 再次改动文件。若某一步失败（例如旧包已被卸载），它**不会**标记为已回退，修正后可以重跑。
@@ -353,11 +349,11 @@ mode=600`、`legacy_enabled=yes`、`legacy_running=yes`，与旧文件一致（�
 
 ### 与本文件的偏差（实测与文档不符之处）
 
-1. **冲突拦截只发生在 RPC 路径，不在 init 脚本路径。** 旧包尚未卸载时：
+1. **旧版本实测记录，当前版本已为 init 加入同一检查。** 旧包尚未卸载时：
    `/etc/init.d/airconnect-manager start` 返回 0 并真的启动了引擎，而
    `ubus call airconnect.manager action '{"action":"start"}'` 返回
    `{"ok":false,"error":"Conflicting AirConnect instance detected"}`；`status.conflicts`
-   显示 `Legacy binaries found in /usr/bin.`。本文件第 4 步已按此改写。**现实含义**：跳过卸载
+   显示 `Legacy binaries found in /usr/bin.`。当时跳过卸载
    不会报错，只会得到一个"进程在跑、LuCI 点重启必定失败"的服务。
 2. **卸载旧包会把新服务一起停掉。** `apk del` 之后 `init status` 变 `inactive`、procd 实例消失。
    需要重新 `start`（卸载后 `conflicts` 已清空，RPC 的 `start` 恢复返回 `{"ok":true}`）。

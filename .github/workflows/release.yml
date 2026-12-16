@@ -140,7 +140,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/sdk
-          key: sdk-${{ matrix.target }}-${{ matrix.sdk_version }}-${{ matrix.gcc }}-${{ matrix.libc }}-1
+          key: sdk-${{ matrix.target }}-${{ matrix.sdk_version }}-${{ matrix.gcc }}-${{ matrix.libc }}-${{ hashFiles('scripts/sdk.sha256') }}
 
       - name: Download the SDK
         if: steps.sdk-cache.outputs.cache-hit != 'true'
@@ -154,6 +154,9 @@ jobs:
           # Verify the size before spending minutes extracting it: a truncated
           # download otherwise fails deep inside tar.
           test "$(wc -c < /tmp/sdk.tar.zst)" -gt 100000000
+          digest=$(awk -v file="${SDK_URL##*/}" '$2 == file {print $1}' scripts/sdk.sha256)
+          test "${#digest}" -eq 64
+          printf '%s  %s\n' "$digest" /tmp/sdk.tar.zst | sha256sum -c -
           tar -I zstd -xf /tmp/sdk.tar.zst -C ~/sdk --strip-components=1
           rm -f /tmp/sdk.tar.zst
 

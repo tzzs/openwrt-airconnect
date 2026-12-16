@@ -341,6 +341,10 @@ test('conflicts are copied in order and non-strings are dropped', () => {
 	deepEqual(status.conflicts, ["Legacy service 'airconnect' is running.", 'Legacy binaries found in /usr/bin.']);
 });
 
+test('UPnP defaults to on consistently when no option was saved', () => {
+	assert(buildStatus({uciMain:{ enabled:'1' }}).services.upnp.enabled === true);
+});
+
 test('buildStatus tolerates empty input and still returns the full shape', () => {
 	let status = buildStatus({});
 	deepEqual(keys(status), ['enabled', 'interface', 'version', 'services', 'scan', 'playback',
@@ -391,6 +395,16 @@ function observed(extra) {
 		result[key] = extra[key];
 	return result;
 }
+
+test('device broadcasting is keyed by both UDN and engine', () => {
+	let status = buildStatus({
+		uciMain: { interface: 'br-lan' },
+		devices: [configured('upnp', 'uuid:same'), configured('cast', 'uuid:same')],
+		broadcast: observed(), now: 1700000100,
+		broadcastDevice: (observation, iface, udn, engine) => engine == 'upnp'
+	});
+	assert(status.devices[0].broadcasting === true && status.devices[1].broadcasting === false, 'wrong engine observation');
+});
 
 test('a running engine and a discovered speaker do not imply broadcasting', () => {
 	// The strongest temptation in this feature is to show "broadcasting" because

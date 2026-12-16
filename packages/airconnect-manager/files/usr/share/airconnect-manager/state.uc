@@ -255,7 +255,7 @@ const freshBroadcast = function(cached, now) {
 // `broadcastState` is the one injected decision function: it is broadcast.uc's
 // deviceState/engineStates, passed in so state.uc stays a pure module with no
 // mDNS or hash dependency, exactly the way the clock and the scan lock are
-// injected. It receives (observation, engine, udn) and returns true, false or
+// injected. It receives (observation, interface, udn, engine) and returns true, false or
 // null, and the reply carries that value through unchanged.
 const buildStatus = function(options) {
 	options = options ?? {};
@@ -284,10 +284,16 @@ const buildStatus = function(options) {
 	}
 	let devices = mergeConfigured(cached.devices, options.devices);
 	for (let device in devices) {
+		let stamp = device.playback_observed_at;
+		let age = (options.now ?? time()) - (stamp ?? 0);
+		if (stamp == null || age > 300 || age < -CACHE_FUTURE_SKEW) {
+			device.playback_state = null;
+			device.playback_observed_at = null;
+		}
 		// A device with no observation, no derivable key, or an ambiguous prefix
 		// stays null. false is only produced by a completed scan.
 		device.broadcasting = reduceDevice != null && observation != null && iface != null
-			? triState(reduceDevice(observation, iface, device.udn))
+			? triState(reduceDevice(observation, iface, device.udn, device.engine))
 			: null;
 	}
 	return {
@@ -296,7 +302,7 @@ const buildStatus = function(options) {
 		version: stringOrNull(options.version, 64),
 		services: {
 			upnp: {
-				enabled: truthy(main.airupnp),
+				enabled: truthy(main.airupnp ?? (type(options.uciMain) == 'object')),
 				running: triState(state.upnp),
 				broadcasting: engineBroadcasting.upnp
 			},
@@ -484,7 +490,7 @@ const actionSatisfied = function(action, serviceState, uciMain) {
 	let main = type(uciMain) == 'object' && uciMain != null ? uciMain : {};
 	let expected = [];
 	if (truthy(main.enabled)) {
-		if (truthy(main.airupnp))
+		if (truthy(main.airupnp ?? true))
 			push(expected, 'upnp');
 		if (truthy(main.aircast))
 			push(expected, 'cast');

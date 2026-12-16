@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // mDNS observation of the AirPlay advertisement AirConnect itself publishes.
 //
-// discovery.uc finds DLNA/Chromecast speakers on the LAN. This module is its
+// discovery.uc finds DLNA speakers on the LAN. This module is its
 // counterpart: it reads the _raop._tcp service the AirConnect engines register
 // for those speakers, which is the only part of "is it broadcasting?" that the
 // upstream surface actually exposes.
@@ -27,7 +27,7 @@
 // MAC bytes 2..5, which this manager cannot derive, so the per-device state is
 // reported as unknown rather than guessed.
 //
-// Everything here is bounded: one packet, one query, a short deadline, a record
+// Everything here is bounded: bounded packets, one query, a short deadline, a record
 // cap and a pointer-loop guard. Every failure mode returns unknown.
 // Why `const f = function() {}` plus `export { }` instead of `export function f`
 // ---------------------------------------------------------------------------
@@ -214,18 +214,14 @@ function txtModel(strings) {
 	return null;
 }
 
-// Parse an mDNS response. Returns
-//   { instances: [ { name, model } ], complete: true }
-// for a well-formed standard response, or null when the packet is not a standard
-// response or any record is malformed. An empty instances list is a valid
-// answer: the responder was heard and advertised no _raop service.
-//
+// Keep TXT records even when the corresponding PTR is in a different
+// datagram. A malformed packet contributes no partial records.
 // Only the PTR records whose owner name is exactly _raop._tcp.local contribute
 // instances; the _services._dns-sd._udp.local enumeration PTR is ignored, so a
 // service-type listing can never be mistaken for a receiver. TXT records are
 // associated by instance name across all three sections, which is how mDNS
 // sends them (answer + additional).
-const parseResponse = function(data) {
+function parseRecords(data) {
 	if (type(data) != 'string' || length(data) < 12 || length(data) > PACKET_LIMIT)
 		return null;
 	let flags = u16(data, 2);
@@ -235,7 +231,7 @@ const parseResponse = function(data) {
 	let qd = u16(data, 4), an = u16(data, 6), ns = u16(data, 8), ar = u16(data, 10);
 	if (qd == null || qd > 1 || an == null || ns == null || ar == null)
 		return null;
-	if (an > RECORD_LIMIT || ns > RECORD_LIMIT || ar > RECORD_LIMIT)
+	if (an + ns + ar > RECORD_LIMIT)
 		return null;
 	let pos = 12;
 	for (let i = 0; i < qd; i++) {
@@ -267,7 +263,7 @@ const parseResponse = function(data) {
 			if (rclass == 1) {
 				if (rtype == 12 && lower(owner.name) == RAOP_TYPE) {
 					let target = readName(data, pos);
-					if (target == null)
+					if (target == null || target.end != pos + rdlen)
 						return null;
 					// A PTR target is the instance name followed by the service type
 					// ("<instance>._raop._tcp.local").
@@ -281,27 +277,35 @@ const parseResponse = function(data) {
 					}
 				}
 				else if (rtype == 16) {
-					let strings = txtStrings(rdata);
-					if (strings == null)
-						return null;
-					// The TXT owner is the instance name plus the service type, so it is
-					// keyed the same way the PTR was.
 					let instance = raopInstance(owner);
-					if (instance == null)
-						return null;
-					let key = lower(instance);
-					let model = txtModel(strings);
-					if (model != null && !exists(models, key))
-						models[key] = model;
+					if (instance != null) {
+						let strings = txtStrings(rdata);
+						if (strings == null) return null;
+						let key = lower(instance);
+						let model = txtModel(strings);
+						if (model != null) {
+							if (exists(models, key) && models[key] != model) return null;
+							models[key] = model;
+						}
+					}
 				}
 			}
 			pos += rdlen;
 		}
 	}
+	return { order, names, models };
+}
+
+function finishRecords(records) {
 	let instances = [];
-	for (let key in order)
-		push(instances, { name: names[key], model: exists(models, key) ? models[key] : null });
-	return { complete: true, instances: instances };
+	for (let key in records.order)
+		push(instances, { name: records.names[key], model: records.models[key] ?? null });
+	return { complete: true, instances };
+}
+
+const parseResponse = function(data) {
+	let records = parseRecords(data);
+	return records == null ? null : finishRecords(records);
 };
 
 // The MAC prefix carried by an instance name, uppercased, or null when the name
@@ -345,7 +349,7 @@ const engineStates = function(scanResult) {
 // null means unknown and is returned whenever the answer would be a guess -
 // the scan did not complete, the interface makes the prefix ambiguous, the
 // device has no UDN, or two different instances claim the same prefix.
-const deviceState = function(scanResult, interfaceName, udn) {
+const deviceState = function(scanResult, interfaceName, udn, engine) {
 	if (type(scanResult) != 'object' || scanResult == null || scanResult.complete !== true)
 		return null;
 	if (!prefixIsDerivable(interfaceName))
@@ -361,8 +365,12 @@ const deviceState = function(scanResult, interfaceName, udn) {
 		let prefix = instancePrefix(instance.name);
 		if (prefix == null)
 			continue;
-		if (prefix == prefixes.upnp || prefix == prefixes.cast)
-			push(hits, instance.name);
+		if (engine == 'upnp' || engine == 'cast') {
+			if (prefix != prefixes[engine]) continue;
+			if (instance.model && instance.model != 'air' + engine) return null;
+		}
+		else if (prefix != prefixes.upnp && prefix != prefixes.cast) continue;
+		push(hits, instance.name);
 	}
 	// A scan that completed with no match is a measured negative.
 	if (length(hits) == 0)
@@ -375,11 +383,38 @@ const deviceState = function(scanResult, interfaceName, udn) {
 	return length(keys(distinct)) == 1 ? true : null;
 };
 
-// One bounded mDNS query. The socket is non-blocking, the deadline is short, and
-// the loop stops at the first acceptable reply. Returns
-//   { complete: true,  instances: [...] }   when a reply was parsed, or
-//   { complete: false, reason: "..." }      for every other outcome.
-// The caller must treat complete:false as unknown, never as "not broadcasting".
+// Collect replies until the shared deadline. An incomplete bounded
+// observation cannot prove that an absent device stopped broadcasting.
+const mergeReplies = function(replies) {
+	let all = { order: [], names: {}, models: {} }, heard = false;
+	for (let reply in replies) {
+		let packet = parseRecords(reply);
+		if (packet == null) continue;
+		heard = true;
+		for (let key in packet.order) {
+			if (exists(all.names, key)) continue;
+			all.names[key] = packet.names[key];
+			push(all.order, key);
+		}
+		for (let key in packet.models) {
+			if (exists(all.models, key) && all.models[key] != packet.models[key])
+				return { complete: false, reason: 'inconsistent replies' };
+			all.models[key] = packet.models[key];
+		}
+		if (length(all.names) > RECORD_LIMIT || length(all.models) > RECORD_LIMIT)
+			return { complete: false, reason: 'observation limit' };
+	}
+	if (!heard) return { complete: false, reason: length(replies) ? 'unparsable reply' : 'no reply' };
+	for (let key in all.models)
+		if (!exists(all.names, key)) return { complete: false, reason: 'missing PTR' };
+	for (let key in all.order)
+		if (!all.models[key]) return { complete: false, reason: 'missing TXT model' };
+	let result = finishRecords(all);
+	if (length(sprintf('%J', result.instances)) > 15000)
+		return { complete: false, reason: 'observation limit' };
+	return result;
+};
+
 const scan = function(address, interfaceName) {
 	if (type(address) != 'string' || !match(address, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/))
 		die('Broadcast scan requires a valid IPv4 address');
@@ -410,8 +445,8 @@ const scan = function(address, interfaceName) {
 		sock.close();
 		die('Unable to send the mDNS query');
 	}
-	let raw = null;
-	while (now() < deadline) {
+	let replies = [], count = 0;
+	while (now() < deadline && count < 32) {
 		let events = socket.poll(max(1, int((deadline - now()) * 1000)), sock);
 		if (events == null) {
 			sock.close();
@@ -423,19 +458,15 @@ const scan = function(address, interfaceName) {
 		let reply = sock.recv(PACKET_LIMIT + 1, socket.MSG_DONTWAIT, peer);
 		if (reply == null)
 			continue;
+		count++;
 		// An oversize packet is dropped before parsing; it cannot flip a state.
 		if (length(reply) > PACKET_LIMIT)
 			continue;
-		raw = reply;
-		break;
+		push(replies, reply);
 	}
 	sock.close();
-	if (raw == null)
-		return { complete: false, reason: 'no reply' };
-	let parsed = parseResponse(raw);
-	if (parsed == null)
-		return { complete: false, reason: 'unparsable reply' };
-	return parsed;
+	if (count >= 32) return { complete: false, reason: 'packet limit' };
+	return mergeReplies(replies);
 };
 
-export { hash32, macPrefixes, parseResponse, instancePrefix, prefixIsDerivable, engineStates, deviceState, scan };
+export { hash32, macPrefixes, parseResponse, instancePrefix, prefixIsDerivable, engineStates, deviceState, mergeReplies, scan };

@@ -31,6 +31,7 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
   }, [devices, query]);
 
   const running = scanState.running || scanState.disabled;
+  const checkLabel = scanState.running ? _('Checking broadcast') : _('Check AirPlay broadcast');
 
   return (
     <aside className="ac-rail">
@@ -66,11 +67,15 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
           variant="outline"
           size="sm"
           type="button"
-          disabled={scanState.disabled || scanState.running}
+          disabled={scanState.locked || scanState.disabled || scanState.running}
           onClick={onScan}
         >
           <Compass />
-          {scanState.running ? _('Scanning speakers') : _('Scan for speakers')}
+          {scanState.broadcastOnly
+            ? checkLabel
+            : scanState.running
+              ? _('Scanning speakers')
+              : _('Scan for speakers')}
         </Button>
       </div>
 
@@ -133,7 +138,15 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
       <div className="ac-rail-bottom">
         <span className={'ac-dot ' + (running ? 'ac-dot-neutral' : 'ac-dot-positive')} />
         <span>
-          {scanState.disabled ? _('Enable an engine to scan') : _('Discovery is available')}
+          {scanState.unavailable
+            ? _('Unknown')
+            : scanState.broadcastOnly
+              ? checkLabel
+              : scanState.running
+                ? _('Scanning speakers')
+                : scanState.disabled
+                  ? _('Enable UPnP to scan')
+                  : _('Discovery is available')}
         </span>
       </div>
     </aside>

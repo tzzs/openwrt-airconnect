@@ -245,6 +245,10 @@ function main() {
       'scan is enabled when one engine is enabled',
     );
     check(
+      p.scanDisabled({}, { cast: { enabled: true } }) === false,
+      'a Cast-only configuration allows an AirPlay broadcast check',
+    );
+    check(
       p.scanDisabled({ running: true }, { upnp: { enabled: true } }) === true,
       'scan is disabled while one is running',
     );

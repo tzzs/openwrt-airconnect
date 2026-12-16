@@ -252,37 +252,26 @@ function readService() {
 	return result;
 }
 
-// The manager's own engine pids, so a foreign process can be told apart. Both
-// pidfile layouts are honoured: the documented state directory and the
-// per-instance files the init script asks procd to write.
-//
-// A stale pidfile can only hide a foreign process, never invent one, which is
-// the failure direction this check wants: a false conflict would block start.
-function readPidFiles() {
-	let pids = [];
-	for (let directory in [STATE_DIR, ROOT + '/var/run']) {
-		let entries = fs.lsdir(directory) ?? [];
-		for (let name in entries) {
-			if (!match(name, /^airconnect[-.]?[A-Za-z0-9._-]*\.pid$/) || length(name) > 64)
+// Trust procd first. Only an expected pidfile paired with the managed
+// command line can recover a missing PID. Old services use similar filenames.
+function ownPids(service) {
+	let pids = slice(service.pids);
+	for (let engine in ['upnp', 'cast']) {
+		if (service.state[engine] === false) continue;
+		let exe = 'air' + engine;
+		for (let file in [STATE_DIR + '/airconnect-' + engine + '.pid',
+			ROOT + '/var/run/airconnect-' + exe + '.pid']) {
+			let text = fs.readfile(file);
+			if (type(text) != 'string' || length(text) > 32 || !match(trim(text), /^[1-9][0-9]{0,9}$/))
 				continue;
-			let text = fs.readfile(directory + '/' + name);
-			if (type(text) != 'string' || length(text) > 32)
-				continue;
-			let value = int(trim(text));
-			if (value > 0 && index(pids, value) < 0)
-				push(pids, value);
+			let pid = int(trim(text));
+			if (index(pids, pid) >= 0) continue;
+			let command = fs.readfile(ROOT + '/proc/' + pid + '/cmdline');
+			let expected = join(chr(0), ['/usr/libexec/airconnect/' + exe, '-Z', '-x',
+				'/var/etc/airconnect-manager/' + exe + '.xml', '']);
+			if (command === expected) push(pids, pid);
 		}
 	}
-	return pids;
-}
-
-function ownPids(service) {
-	let pids = [];
-	for (let pid in service.pids)
-		push(pids, pid);
-	for (let pid in readPidFiles())
-		if (index(pids, pid) < 0)
-			push(pids, pid);
 	return pids;
 }
 
@@ -472,26 +461,30 @@ function readBroadcast() {
 	return readJson(BROADCAST_FILE, BROADCAST_LIMIT);
 }
 
+function scanRenderers(normalized) {
+	let address = interfaceAddress(ubusConnect(), normalized.main.interface);
+	let devices = discovery.discover(address, normalized.main.interface);
+	let playbackBudget = 4, playbackChecks = 0;
+	for (let device in devices) {
+		device.playback_state = null;
+		device.playback_observed_at = null;
+		if (playbackChecks >= playbackBudget) continue;
+		if (device.engine == 'upnp' && device.control_url) {
+			playbackChecks++;
+			device.playback_state = playback.stateOf(playback.query(device.control_url, device.address, address));
+			device.playback_observed_at = device.playback_state === true || device.playback_state === false ? time() : null;
+		}
+	}
+	writeCache({ scanned_at: time(), devices: devices, error: null });
+}
+
 function runScanWorker() {
 	let failure = null;
 	try {
 		let normalized = normalizeConfig(loadUciConfig());
-		if (!length(enabledEngines(normalized.main)))
-			die('no discovery engine is enabled');
-		let address = interfaceAddress(ubusConnect(), normalized.main.interface);
-		let devices = discovery.discover(address, normalized.main.interface);
-		let playbackBudget = 4, playbackChecks = 0;
-		for (let device in devices) {
-			device.playback_state = null;
-			device.playback_observed_at = null;
-			if (playbackChecks >= playbackBudget) continue;
-			if (device.engine == 'upnp' && device.control_url) {
-				playbackChecks++;
-				device.playback_state = playback.stateOf(playback.query(device.control_url, device.address, address));
-				device.playback_observed_at = device.playback_state === true || device.playback_state === false ? time() : null;
-			}
-		}
-		writeCache({ scanned_at: time(), devices: devices, error: null });
+		// A Cast-only check observes RAOP, without sending SSDP or
+		// refreshing the timestamp of an earlier DLNA snapshot.
+		if (normalized.main.airupnp) scanRenderers(normalized);
 	}
 	catch (error) {
 		failure = cleanText(messageOf(error), MAX_TEXT);
@@ -652,7 +645,7 @@ function scan() {
 		// The interface token and the engine selection are validated by
 		// config.uc, so an unusable configuration is rejected here rather than
 		// silently scanning with defaults.
-		if (!length(enabledEngines(normalized.main)))
+		if (!normalized.main.airupnp && !normalized.main.aircast)
 			return { ok: false, error: 'No discovery engine is enabled' };
 		if (scanRunning())
 			return { ok: false, error: 'A scan is already running' };
@@ -723,6 +716,8 @@ function action(action_name) {
 
 // `ARGV` is undefined when this file is loaded by rpcd rather than executed by
 // the ucode CLI, and referencing it is safe (it evaluates to null).
+if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'check-conflicts')
+	exit(length(detectConflicts(safeService())) ? 1 : 0);
 if (type(ARGV) == 'array' && length(ARGV) && ARGV[0] == 'scan-worker')
 	exit(runScanWorker());
 

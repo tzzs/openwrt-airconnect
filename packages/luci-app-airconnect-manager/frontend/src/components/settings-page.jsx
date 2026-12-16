@@ -69,6 +69,9 @@ export function SettingsPage({ fields, model, set, rules, t, inheritLabel }) {
                 <p>{_(section.description)}</p>
               </div>
             </div>
+            {section.key === 'audio' && model.aircast === '1' && model.codec === 'pcm' && (
+              <p role="alert">{_('Choose a format other than PCM for Chromecast.')}</p>
+            )}
             <div className="ac-form-grid">
               {members.map((field) => (
                 <Field

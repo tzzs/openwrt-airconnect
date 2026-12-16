@@ -157,8 +157,12 @@ file_mode() {
 	if [ -z "${fm_mode}" ]; then
 		fm_mode=$(stat -f '%Lp' "$1" 2>/dev/null) || fm_mode=''
 	fi
-	[ -n "${fm_mode}" ] || return 1
-	printf '%s' "${fm_mode}"
+	case "$fm_mode" in
+		[0-7]) printf '00%s' "$fm_mode" ;;
+		[0-7][0-7]) printf '0%s' "$fm_mode" ;;
+		[0-7][0-7][0-7] | [0-7][0-7][0-7][0-7]) printf '%s' "$fm_mode" ;;
+		*) return 1 ;;
+	esac
 }
 
 normalize_bool() {
@@ -515,23 +519,20 @@ mapping() {
 			say "airconnect.${LEGACY_SECTION}.udn=${mk_value} -> skipped (not a uuid: UDN of at most 255 bytes)"
 		fi
 	fi
-	if [ -z "${MAPPED_UDN}" ]; then
-		mk_keys=$(uci -q show airconnect.main 2>/dev/null |
-			sed -n "s/^airconnect\.main\.\([A-Za-z0-9_][A-Za-z0-9_]*\)='uuid:.*/\1/p") || mk_keys=''
-		while IFS= read -r mk_key; do
-			[ -n "${mk_key}" ] || continue
-			[ "${mk_key}" = 'udn' ] && continue
-			if mk_value=$(uci_get "airconnect.${LEGACY_SECTION}.${mk_key}"); then
-				if valid_udn "${mk_value}"; then
-					MAPPED_UDN="${mk_value}"
-					say "airconnect.${LEGACY_SECTION}.${mk_key}=${mk_value} -> airconnect-manager.device_legacy.udn=${mk_value} (found by uuid: prefix; used only with a volume limit)"
-					break
-				fi
+	# Only known speaker identifiers can select the device for an override.
+	for mk_key in speaker_udn device_udn uuid; do
+		if mk_value=$(uci_get "airconnect.${LEGACY_SECTION}.${mk_key}"); then
+			if ! valid_udn "$mk_value"; then
+				say "airconnect.${LEGACY_SECTION}.${mk_key}=${mk_value} -> skipped (not a uuid: UDN of at most 255 bytes)"
+				continue
 			fi
-		done <<EOF
-${mk_keys}
-EOF
-	fi
+			if [ -n "${MAPPED_UDN}" ] && [ "${MAPPED_UDN}" != "${mk_value}" ]; then
+				fail 'conflicting speaker identifiers; confirm the UDN before migrating the volume limit'
+			fi
+			MAPPED_UDN="${mk_value}"
+			say "airconnect.${LEGACY_SECTION}.${mk_key}=${mk_value} -> airconnect-manager.device_legacy.udn=${mk_value}"
+		fi
+	done
 
 	# The old single-speaker volume limit. Without a UDN the limit cannot be
 	# attributed to one device, so it becomes the global limit and the report
@@ -575,7 +576,7 @@ EOF
 	# Sonos path) produced a report that read as lossless while the setting was
 	# being dropped. Naming the leftovers is what makes the report honest; it
 	# changes nothing about what --apply writes.
-	mk_handled=' enabled interface iface binding upnp airupnp aircast cast udn max_volume volume_limit volume '
+	mk_handled=' enabled interface iface binding upnp airupnp aircast cast udn speaker_udn device_udn uuid max_volume volume_limit volume '
 	mk_leftover='0'
 	while IFS= read -r mk_line; do
 		[ -n "${mk_line}" ] || continue
@@ -660,15 +661,15 @@ create_backup() {
 		cp "${LEGACY_CONFIG}" "${BK_DIR}/etc/config/airconnect" ||
 			fail "cannot back up ${LEGACY_CONFIG}"
 		BK_LEGACY='1'
-		LEGACY_CONFIG_MODE=$(file_mode "${LEGACY_CONFIG}") || LEGACY_CONFIG_MODE=''
-		[ -z "${LEGACY_CONFIG_MODE}" ] || chmod "${LEGACY_CONFIG_MODE}" "${BK_DIR}/etc/config/airconnect"
+		LEGACY_CONFIG_MODE=$(file_mode "${LEGACY_CONFIG}") || fail "cannot read permissions of ${LEGACY_CONFIG}"
+		chmod "${LEGACY_CONFIG_MODE}" "${BK_DIR}/etc/config/airconnect" || fail "cannot preserve backup permissions"
 	fi
 	if [ -f "${TARGET_CONFIG}" ]; then
 		cp "${TARGET_CONFIG}" "${BK_DIR}/etc/config/airconnect-manager" ||
 			fail "cannot back up ${TARGET_CONFIG}"
 		BK_TARGET='1'
-		TARGET_CONFIG_MODE=$(file_mode "${TARGET_CONFIG}") || TARGET_CONFIG_MODE=''
-		[ -z "${TARGET_CONFIG_MODE}" ] || chmod "${TARGET_CONFIG_MODE}" "${BK_DIR}/etc/config/airconnect-manager"
+		TARGET_CONFIG_MODE=$(file_mode "${TARGET_CONFIG}") || fail "cannot read permissions of ${TARGET_CONFIG}"
+		chmod "${TARGET_CONFIG_MODE}" "${BK_DIR}/etc/config/airconnect-manager" || fail "cannot preserve backup permissions"
 	fi
 
 	write_manifest
@@ -718,7 +719,7 @@ EOF
 # --- the new UCI file ------------------------------------------------------
 
 write_target_config() {
-	WT_TMP="${CONFIG_DIR}/.airconnect-manager.migrate.$$"
+	WT_TMP="$1"
 	# The temp file is written with a restrictive umask and only then chmod'd to
 	# the final mode, so there is no window in which the configuration is more
 	# readable than the file it replaces.
@@ -743,7 +744,7 @@ write_target_config() {
 			printf '%s\n' '# airconnect-manager after verifying discovery.'
 			printf '\n'
 			printf "config main 'main'\n"
-			printf "\toption enabled '%s'\n" "${MAPPED_ENABLED}"
+			printf "\toption enabled '%s'\n" "$2"
 			printf "\toption interface '%s'\n" "${MAPPED_INTERFACE}"
 			printf "\toption airupnp '%s'\n" "${MAPPED_AIRUPNP}"
 			printf "\toption aircast '%s'\n" "${MAPPED_AIRCAST}"
@@ -835,19 +836,10 @@ next_steps() {
 	say '  1. review the mapping above and the new /etc/config/airconnect-manager'
 	if [ "${LEGACY_INIT_FOUND}" = '1' ] || [ -n "${OLD_BINARIES}" ]; then
 		say '  2. remove the old AirConnect package (this script never removes packages):'
-		say '       opkg list-installed | grep -i airconnect     # 24.10 / IPK'
-		say '       apk list --installed | grep -i airconnect    # 25.12 / APK'
-		say '     Remove the names that listing prints, with the package manager that'
-		say '     printed them (docs/MIGRATION.zh-CN.md has the exact commands).'
-		# Measured on a real device: the conflict check guards the RPC actions
-		# (the ones a LuCI page sends), not the init script. Saying "the backend
-		# refuses start" without that distinction leads an operator to start the
-		# service by hand and end up with a running service that LuCI reports as
-		# conflicting and can never restart.
-		say '     Remove it before starting: while a legacy binary or service is present the'
-		say '     backend reports a conflict and refuses the start/restart actions sent over'
-		say '     RPC. The init script does not check this, so starting by hand succeeds and'
-		say '     leaves a service that LuCI can only report as conflicting, never restart.'
+		say '     Check only for airconnect, luci-app-airconnect and luci-i18n-airconnect-zh-cn.'
+		say '     Keep airconnect-engine, airconnect-manager, the new manager UI and translations.'
+		say '     Confirm installed names and keep the old package files before removal (docs/MIGRATION.zh-CN.md).'
+		say '     The manager checks for legacy conflicts before starting or reloading.'
 	else
 		say '  2. the stopped container is kept; remove it only after the new setup works'
 	fi
@@ -890,19 +882,9 @@ apply_migration() {
 		fail "${LEGACY_INIT} is not executable, so the legacy service cannot be stopped; fix its mode first"
 	fi
 
-	# Two broadcasters on one LAN are the failure this whole flow exists to
-	# prevent, so a running new service is a hard stop unless the operator
-	# explicitly lets this script stop it.
-	if [ "${TARGET_RUNNING}" = '1' ]; then
-		if [ "${FORCE_STOP_NEW}" = '1' ]; then
-			say 'new service: running; stopping it first because --force-stop-new was given'
-			"${TARGET_INIT}" stop >/dev/null 2>&1 ||
-				fail 'could not stop the running airconnect-manager service; stop it manually and re-run'
-		else
-			fail 'the new airconnect-manager service is running; continuing would leave two AirPlay broadcasters on the LAN. Stop it first, or pass --force-stop-new to let this script stop it.'
-		fi
+	if [ "${TARGET_RUNNING}" = '1' ] && [ "${FORCE_STOP_NEW}" != '1' ]; then
+		fail 'the new airconnect-manager service is running; continuing would leave two AirPlay broadcasters on the LAN. Stop it first, or pass --force-stop-new.'
 	fi
-
 	find_applied_backup
 	if [ -n "${APPLIED_BACKUP}" ]; then
 		fail "a previous --apply is still in effect (${APPLIED_BACKUP}); run --rollback before applying again"
@@ -914,26 +896,28 @@ apply_migration() {
 		TARGET_MODE="${TARGET_CONFIG_MODE}"
 	fi
 
+	# Prepare both files before interrupting playback. Publish the enabled
+	# candidate only after every old service and container was stopped.
+	WT_DISABLED="${CONFIG_DIR}/.airconnect-manager.disabled.$$"
+	WT_FINAL="${CONFIG_DIR}/.airconnect-manager.final.$$"
 	if [ "${LEGACY_CONFIG_FOUND}" = '1' ]; then
 		print_result
-		# A failure inside write_target_config changes nothing outside the backup
-		# directory, and that backup has no `applied` marker yet, so a later
-		# --apply is still allowed.
-		write_target_config
-		# The marker is written before the rename: a failure after this point
-		# still leaves a rollback path, and a failure before it changes nothing.
-		: >"${BK_DIR}/applied" || {
-			rm -f "${WT_TMP}"
-			fail "cannot write ${BK_DIR}/applied"
-		}
-		mv "${WT_TMP}" "${TARGET_CONFIG}" || {
-			rm -f "${WT_TMP}"
-			fail "cannot replace ${TARGET_CONFIG}"
-		}
-		say "wrote: ${TARGET_CONFIG} (mode ${TARGET_MODE})"
+		trap 'rm -f "${WT_DISABLED}" "${WT_FINAL}"' EXIT
+		write_target_config "${WT_DISABLED}" 0
+		write_target_config "${WT_FINAL}" "${MAPPED_ENABLED}"
+	fi
+	: >"${BK_DIR}/applied" || fail "cannot write ${BK_DIR}/applied"
+	if [ "${TARGET_RUNNING}" = '1' ]; then
+		say 'new service: running; stopping after preflight because --force-stop-new was given'
+		if ! "${TARGET_INIT}" stop >/dev/null 2>&1; then
+			rm -f "${BK_DIR}/applied"
+			fail 'could not stop the running airconnect-manager service'
+		fi
+	fi
+	if [ "${LEGACY_CONFIG_FOUND}" = '1' ]; then
+		mv "${WT_DISABLED}" "${TARGET_CONFIG}" || fail "cannot stage disabled ${TARGET_CONFIG}; check --rollback"
 	else
 		say 'no legacy UCI configuration was found; the airconnect-manager configuration is left unchanged'
-		: >"${BK_DIR}/applied" || fail "cannot write ${BK_DIR}/applied"
 	fi
 
 	APPLY_FAILED='0'
@@ -977,41 +961,36 @@ EOF
 
 	say ''
 	if [ "${APPLY_FAILED}" = '0' ]; then
+		if [ "${LEGACY_CONFIG_FOUND}" = '1' ]; then
+			mv "${WT_FINAL}" "${TARGET_CONFIG}" || fail 'cannot activate the migrated configuration; use --rollback'
+			say "wrote: ${TARGET_CONFIG} (mode ${TARGET_MODE})"
+		fi
 		say "apply: completed; backup kept at ${BK_DIR}"
+		next_steps
 	else
 		say "apply: completed with failures; backup kept at ${BK_DIR}"
 		say 'do not start the new service until the old instance is stopped; --rollback is available'
 	fi
-	next_steps
 	[ "${APPLY_FAILED}" = '0' ] || exit 1
 	exit 0
 }
 
 # --- rollback --------------------------------------------------------------
 
-restore_file() {
-	RF_REL="$1"
-	RF_MODE="$2"
-	RF_SRC="${BK_DIR}/${RF_REL}"
-	RF_DST="${ROOT}/${RF_REL}"
-	RF_DIR="${RF_DST%/*}"
-	RF_TMP="${RF_DIR}/.${RF_DST##*/}.rollback.$$"
-	[ -f "${RF_SRC}" ] || return 1
-	[ -d "${RF_DIR}" ] || return 1
-	# The temp file must never be more readable than the file it replaces, so it
-	# is copied under a restrictive umask and chmod'd afterwards.
-	(umask 077 && cp "${RF_SRC}" "${RF_TMP}") || return 1
-	if [ -n "${RF_MODE}" ]; then
-		chmod "${RF_MODE}" "${RF_TMP}" || {
-			rm -f "${RF_TMP}"
-			return 1
-		}
-	fi
-	mv "${RF_TMP}" "${RF_DST}" || {
-		rm -f "${RF_TMP}"
-		return 1
-	}
-	return 0
+# Materialise the recovery files on the destination filesystem before
+# interrupting playback. Only the two known configuration names are allowed.
+stage_restore() {
+	RF_SRC="$BK_DIR/etc/config/$1"
+	RF_DST="$CONFIG_DIR/$1"
+	[ -f "$RF_SRC" ] && [ ! -L "$RF_SRC" ] && [ ! -d "$RF_DST" ] ||
+		fail "invalid recovery file or destination for $1"
+	(umask 077 && cp "$RF_SRC" "$RB_STAGE/$1" && chmod "$2" "$RB_STAGE/$1") ||
+		fail "cannot prepare to restore $RF_DST"
+}
+
+cleanup_restore() {
+	rm -f "$RB_STAGE/airconnect" "$RB_STAGE/airconnect-manager" "$RB_MARKER"
+	rmdir "$RB_STAGE" 2>/dev/null || :
 }
 
 rollback() {
@@ -1024,6 +1003,54 @@ rollback() {
 	BK_DIR="${APPLIED_BACKUP}"
 	say "using backup: ${BK_DIR}"
 
+	[ -f "${BK_DIR}/manifest.txt" ] ||
+		fail "${BK_DIR}/manifest.txt is missing; this backup cannot be used"
+	[ -f "${BK_DIR}/applied" ] ||
+		fail "${BK_DIR}/applied is missing; this backup cannot be used"
+
+	# Validate the complete plan before stopping the current manager.
+	RB_MANIFEST="$BK_DIR/manifest.txt"
+	[ "$(grep -c '^mode=' "$RB_MANIFEST")" = 1 ] && grep -qx 'mode=apply' "$RB_MANIFEST" ||
+		fail 'incomplete migration manifest'
+	for key in legacy_running legacy_enabled; do
+		[ "$(grep -c "^${key}=" "$RB_MANIFEST")" = 1 ] && grep -Eq "^${key}=(yes|no)$" "$RB_MANIFEST" ||
+			fail "invalid ${key} flag"
+	done
+	RB_LEGACY_RUNNING=$(sed -n 's/^legacy_running=//p' "$RB_MANIFEST")
+	RB_LEGACY_ENABLED=$(sed -n 's/^legacy_enabled=//p' "$RB_MANIFEST")
+	if [ "$RB_LEGACY_RUNNING" = yes ] || [ "$RB_LEGACY_ENABLED" = yes ]; then
+		[ -f "$LEGACY_INIT" ] && [ -x "$LEGACY_INIT" ] ||
+			fail "reinstall the legacy service before rollback (missing executable $LEGACY_INIT)"
+	fi
+	if grep -q '^docker_container=' "$RB_MANIFEST"; then
+		RB_CONTAINERS=$(docker ps -a --format '{{.Names}}' 2>/dev/null) ||
+			fail 'cannot verify containers for rollback'
+		while IFS= read -r RB_LINE; do
+			case "$RB_LINE" in
+				docker_container=*)
+					RB_NAME=${RB_LINE#docker_container=}
+					valid_container_name "$RB_NAME" || fail 'invalid container in manifest'
+					printf '%s\n' "$RB_CONTAINERS" | grep -Fxq -- "$RB_NAME" ||
+						fail "container $RB_NAME no longer exists"
+					;;
+			esac
+		done <"$RB_MANIFEST"
+	fi
+	if grep '^file=' "$RB_MANIFEST" | grep -Evq '^file=etc/config/airconnect(-manager)? mode=[0-7]{1,4}$'; then
+		fail 'unexpected recovery entry'
+	fi
+	RB_STAGE=$(mktemp -d "$CONFIG_DIR/.airconnect-restore.XXXXXX") || fail 'cannot stage rollback'
+	RB_MARKER="$BK_DIR/.rolled-back.$$"
+	trap cleanup_restore EXIT
+	: >"$RB_MARKER" || fail 'cannot stage rollback marker'
+	for file in airconnect airconnect-manager; do
+		if [ -f "$BK_DIR/etc/config/$file" ] || grep -Eq "=etc/config/${file}( |$)" "$RB_MANIFEST"; then
+			[ "$(grep -c "^file=etc/config/$file " "$RB_MANIFEST")" = 1 ] ||
+				fail "missing or duplicate recovery entry for $file"
+			mode=$(sed -n "s|^file=etc/config/$file mode=||p" "$RB_MANIFEST")
+			stage_restore "$file" "$mode"
+		fi
+	done
 	# Restore the old service only after the new one is down: never both.
 	if [ "${TARGET_RUNNING}" = '1' ]; then
 		say 'new service: running; stopping it before the legacy service returns'
@@ -1031,52 +1058,14 @@ rollback() {
 			fail 'cannot stop the running airconnect-manager service; stop it manually and re-run --rollback (the legacy service is not started while the new one runs)'
 	fi
 
-	[ -f "${BK_DIR}/manifest.txt" ] ||
-		fail "${BK_DIR}/manifest.txt is missing; this backup cannot be used"
-	[ -f "${BK_DIR}/applied" ] ||
-		fail "${BK_DIR}/applied is missing; this backup cannot be used"
-
 	RB_FAILED='0'
-	RB_LEGACY_ENABLED=''
-	RB_LEGACY_RUNNING=''
-
-	while IFS= read -r RB_LINE; do
-		case "${RB_LINE}" in
-			file=*)
-				RB_REST=${RB_LINE#file=}
-				RB_REL=${RB_REST%% *}
-				RB_MODE=${RB_REST#* }
-				if [ "${RB_MODE}" = "${RB_REST}" ]; then
-					RB_MODE=''
-				fi
-				RB_MODE=${RB_MODE#mode=}
-				case "${RB_REL}" in
-					etc/config/airconnect | etc/config/airconnect-manager) ;;
-					*)
-						say "failed: the manifest lists an unexpected path: ${RB_REL}"
-						RB_FAILED='1'
-						continue
-						;;
-				esac
-				case "${RB_MODE}" in
-					'' | [0-7][0-7][0-7] | [0-7][0-7][0-7][0-7]) ;;
-					*)
-						say "failed: the manifest has an invalid mode for ${RB_REL}: ${RB_MODE}"
-						RB_FAILED='1'
-						continue
-						;;
-				esac
-				if restore_file "${RB_REL}" "${RB_MODE}"; then
-					say "restored: /${RB_REL} (mode ${RB_MODE:-unchanged})"
-				else
-					say "failed: cannot restore /${RB_REL}"
-					RB_FAILED='1'
-				fi
-				;;
-			legacy_enabled=*) RB_LEGACY_ENABLED=${RB_LINE#legacy_enabled=} ;;
-			legacy_running=*) RB_LEGACY_RUNNING=${RB_LINE#legacy_running=} ;;
-		esac
-	done <"${BK_DIR}/manifest.txt"
+	for file in airconnect airconnect-manager; do
+		if [ -f "$RB_STAGE/$file" ]; then
+			mv "$RB_STAGE/$file" "$CONFIG_DIR/$file" ||
+				fail "cannot restore $file, fix the destination and retry rollback"
+			say "restored: /etc/config/$file"
+		fi
+	done
 
 	if [ "${RB_LEGACY_ENABLED}" = 'yes' ]; then
 		if [ -x "${LEGACY_INIT}" ]; then
@@ -1136,7 +1125,7 @@ rollback() {
 
 	say ''
 	if [ "${RB_FAILED}" = '0' ]; then
-		: >"${BK_DIR}/rolled-back" || fail "cannot write ${BK_DIR}/rolled-back"
+		mv "$RB_MARKER" "${BK_DIR}/rolled-back" || fail "cannot write ${BK_DIR}/rolled-back"
 		say "rollback: completed; ${BK_DIR} is kept for audit"
 		exit 0
 	fi

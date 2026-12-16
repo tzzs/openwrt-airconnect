@@ -86,7 +86,8 @@ const resolveControlUrl = function(value, location, urlBase) {
 	let m = match(url, /^http:\/\/([0-9.]+)(:[0-9]+)?(\/([A-Za-z0-9._~!$&'()*+,;=:@%\/?-]*))?$/);
 	if (!m || m[1] != base[1]) return null;
 	let port = m[2] ? int(substr(m[2], 1), 10) : 80;
-	return privateAddress(m[1]) && port > 0 && port <= 65535 && (!m[2] || length(m[2]) <= 6) ? url : null;
+	if (!privateAddress(m[1]) || port < 1 || port > 65535 || (m[2] && length(m[2]) > 6)) return null;
+	return 'http://' + m[1] + ':' + port + (m[3] || '/');
 };
 
 const parseSsdp = function(response, peer) {
@@ -154,7 +155,7 @@ const parseDescription = function(xml, candidate, seen) {
 		type(candidate) != 'object' || !privateAddress(candidate.address))
 		return null;
 	if (substr(xml, 0, 3) == chr(239, 187, 191)) xml = substr(xml, 3);
-	let stack = [], devices = [], services = [], urlBase = null, root = false, roots = 0, tags = 0, pos = 0;
+	let stack = [], devices = [], urlBase = null, root = false, roots = 0, tags = 0, pos = 0;
 	while (pos < length(xml)) {
 		let start = indexFrom(xml, '<', pos);
 		let text = substr(xml, pos, (start < 0 ? length(xml) : start) - pos);
@@ -222,7 +223,14 @@ const parseDescription = function(xml, candidate, seen) {
 				if (node.children || value == null || exists(parent.fields, name)) return null;
 				parent.fields[name] = value;
 			}
-			if (name == 'service') push(services, node.fields);
+			// A descriptor may contain many embedded renderers. Only the
+			// directly owning device may use this service's endpoint.
+			let n = length(stack);
+			if (name == 'service' && n >= 2 && stack[n - 1].name == 'serviceList' && stack[n - 2].name == 'device') {
+				let owner = stack[n - 2].fields;
+				if (!owner.services) owner.services = [];
+				push(owner.services, node.fields);
+			}
 			if (name == 'device') push(devices, node.fields);
 			continue;
 		}
@@ -239,11 +247,17 @@ const parseDescription = function(xml, candidate, seen) {
 		if (!match(d.deviceType ?? '', /^urn:schemas-upnp-org:device:MediaRenderer:[1-9][0-9]*$/) || d.UDN != candidate.udn || !length(d.UDN) || length(d.UDN) > 255 ||
 			!match(d.UDN, /^uuid:[A-Za-z0-9._:-]+$/)) continue;
 		if (length(d.friendlyName ?? '') > 255 || length(d.modelName ?? '') > 128 || length(d.manufacturer ?? '') > 128) return null;
+		let control = null;
+		for (let service in d.services ?? []) {
+			if (service.serviceType != 'urn:schemas-upnp-org:service:AVTransport:1' || !service.controlURL) continue;
+			control = resolveControlUrl(service.controlURL, candidate.location, urlBase);
+			if (control) break;
+		}
 		return {
 			engine: 'upnp', udn: d.UDN, original_name: d.friendlyName || null,
 			model: d.modelName || null, manufacturer: d.manufacturer || null,
 			address: candidate.address, last_seen: seen ?? time(), online: true,
-			control_url: (() => { for (let service in services) if (service.serviceType == 'urn:schemas-upnp-org:service:AVTransport:1' && service.controlURL) { let url = resolveControlUrl(service.controlURL, candidate.location, urlBase); if (url) return url; } return null; })()
+			control_url: control
 		};
 	}
 	return null;
@@ -307,7 +321,7 @@ const discover = function(address, interfaceName) {
 		sock.close();
 		die('Unable to send SSDP search');
 	}
-	let candidates = [], locations = {}, responses = 0;
+	let candidates = [], locations = {}, responses = 0, accepted = 0;
 	let searchDeadline = min(deadline, now() + 3);
 	while (responses < RESPONSE_LIMIT && now() < searchDeadline) {
 		let events = socket.poll(max(1, int((searchDeadline - now()) * 1000)), sock);
@@ -322,9 +336,14 @@ const discover = function(address, interfaceName) {
 		if (response == null) continue;
 		responses++;
 		let c = parseSsdp(response, peer);
-		if (c && !locations[c.location] && length(candidates) < DESCRIPTION_LIMIT) {
-			locations[c.location] = true;
+		if (!c || accepted >= DESCRIPTION_LIMIT) continue;
+		if (!locations[c.location]) {
+			locations[c.location] = {};
 			push(candidates, c);
+		}
+		if (!locations[c.location][c.udn]) {
+			locations[c.location][c.udn] = c;
+			accepted++;
 		}
 	}
 	sock.close();
@@ -335,8 +354,10 @@ const discover = function(address, interfaceName) {
 		let remaining = deadline - now() - 0.1;
 		if (remaining < 0.1) break;
 		let body = fetchDescription(c, address, min(2, remaining));
-		if (body != null) {
-			let device = parseDescription(body, c, time());
+		if (body == null) continue;
+		for (let id, candidate in locations[c.location]) {
+			if (now() >= deadline) break;
+			let device = parseDescription(body, candidate, time());
 			if (device) push(devices, device);
 		}
 	}

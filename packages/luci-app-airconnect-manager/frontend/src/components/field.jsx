@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 // Radix refuses an empty string as a SelectItem value, but "inherit the global
 // setting" *is* the empty value in uci. Translate at the control boundary so the
 // rest of the app only ever sees ''.
+export const EditLock = React.createContext(false);
 export const INHERIT = '__inherit__';
 
 function toControl(value) {
@@ -27,6 +28,7 @@ function fromControl(value) {
  * rule validates it. This component only paints it.
  */
 export function Field({ field, value, onChange, rules, idPrefix, inheritLabel }) {
+  const disabled = React.useContext(EditLock);
   const id = idPrefix + '-' + field.name;
   const effectiveValue = fieldValue(field, value);
   const rule = field.rule && rules ? rules[field.rule] : null;
@@ -42,6 +44,18 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
     option.value === '' ? { value: INHERIT, label: inheritLabel || option.label } : option,
   );
 
+  // Retain hand-written parameterized codecs when editing another option.
+  if (
+    field.name === 'codec' &&
+    effectiveValue &&
+    !choices.some((option) => option.value === effectiveValue)
+  ) {
+    choices.push({
+      value: effectiveValue,
+      label: effectiveValue,
+      disabled: effectiveValue === 'pcm',
+    });
+  }
   const description = field.description ? (
     <p className="text-xs text-muted-foreground">{field.description}</p>
   ) : null;
@@ -52,6 +66,7 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
         <Label htmlFor={id}>{field.label}</Label>
         <div className="ac-field-control">
           <Switch
+            disabled={disabled}
             id={id}
             checked={(effectiveValue ?? field.values[0]) === '1'}
             onCheckedChange={(checked) => onChange(checked ? '1' : '0')}
@@ -67,6 +82,7 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
       <div className="ac-field-stack">
         <Label htmlFor={id}>{field.label}</Label>
         <Select
+          disabled={disabled}
           value={toControl(effectiveValue)}
           onValueChange={(next) => onChange(fromControl(next))}
         >
@@ -75,7 +91,7 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
           </SelectTrigger>
           <SelectContent>
             {choices.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
                 {option.label}
               </SelectItem>
             ))}
@@ -91,6 +107,7 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
     <div className="ac-field-stack">
       <Label htmlFor={id}>{field.label}</Label>
       <Input
+        disabled={disabled}
         id={id}
         value={effectiveValue ?? ''}
         placeholder={field.placeholder || ''}

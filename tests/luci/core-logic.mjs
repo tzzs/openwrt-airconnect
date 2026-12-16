@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Behavior tests for the pure frontend modules that do not need a browser.
 
+import { createFields } from '../../packages/luci-app-airconnect-manager/frontend/src/lib/fields.js';
 import assert from 'node:assert/strict';
 import { buildCanonicalConfig } from '../../packages/luci-app-airconnect-manager/frontend/src/lib/config.js';
 import {
@@ -43,21 +44,30 @@ function fakeClassList(initial = []) {
   };
 }
 
+test('Cast codec choices exclude PCM and preserve UPnP compatibility', () => {
+  const fields = createFields();
+  const formats = (engine) =>
+    fields.device[engine].find((field) => field.name === 'codec').options.map((x) => x.value);
+  assert.equal(formats('cast').includes('pcm'), false);
+  assert.equal(formats('upnp').includes('pcm'), true);
+});
+
 test('canonical config copies known values and separates removed sections', () => {
   const calls = [];
   const result = buildCanonicalConfig({
     get(pkg, section, key) {
       calls.push([pkg, section, key]);
+      if (section === 'device_a') return { engine: 'upnp', udn: 'uuid:a' }[key] ?? null;
       return key === 'enabled' ? '1' : null;
     },
     sections(pkg, type, callback) {
       assert.equal(pkg, 'airconnect-manager');
       assert.equal(type, 'device');
-      callback({ '.name': 'device_a', engine: 'upnp', udn: 'uuid:a', ignored: 'x' });
+      callback({ '.name': 'device_a', engine: 'upnp', udn: 'uuid:a', codec: 'flac', ignored: 'x' });
       callback({ '.name': 'device_b', '.removed': true });
     },
   });
-  assert.equal(calls.length, 16);
+  assert.ok(calls.some(([, sid, key]) => sid === 'device_a' && key === 'codec'));
   assert.deepEqual(result.main, { enabled: '1' });
   assert.deepEqual(result.devices, [{ section: 'device_a', engine: 'upnp', udn: 'uuid:a' }]);
   assert.deepEqual(result.removed, ['device_b']);
@@ -66,6 +76,8 @@ test('canonical config copies known values and separates removed sections', () =
 test('model reads UCI state without leaking unknown fields', () => {
   const state = readState({
     get(section, key) {
+      if (section === 'speaker')
+        return { engine: 'cast', udn: 'uuid:one', name: 'Room' }[key] ?? null;
       return section === 'main' && key === 'enabled' ? '1' : null;
     },
     sections(type, callback) {

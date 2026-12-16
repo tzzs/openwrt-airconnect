@@ -66,7 +66,7 @@ export function PageChrome({
             aria-live="polite"
           >
             <span className="ac-service-indicator-dot" />
-            {running ? t('Service running') : t('Service stopped')}
+            {!status ? t('Unknown') : running ? t('Service running') : t('Service stopped')}
           </span>
           {saveState ? (
             <span

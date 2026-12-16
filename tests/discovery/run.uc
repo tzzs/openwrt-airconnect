@@ -56,6 +56,15 @@ check(normal != null && normal.original_name == 'Living & Dining' && normal.last
 check(normal.engine == 'upnp' && normal.online && normal.model == 'Speaker 2' && normal.manufacturer == 'Example', 'truthful device output');
 let transport = parseDescription(descriptionWithTransport('AVTransport/control'), candidate, 1);
 check(transport != null && transport.control_url == 'http://192.168.20.10:1400/xml/AVTransport/control', 'relative AVTransport endpoint resolves from LOCATION directory');
+check(parseDescription(descriptionWithTransport('http://192.168.20.10/ctl'), candidate, 1).control_url ==
+	'http://192.168.20.10:80/ctl', 'HTTP default port is explicit before playback validation');
+let child = '<device><deviceType>' + target + '</deviceType><UDN>uuid:B</UDN><serviceList>' +
+	'<service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/B</controlURL></service></serviceList></device>';
+let nested = replace(descriptionWithTransport('/A'), '</device>', '<deviceList>' + child + '</deviceList></device>');
+check(parseDescription(nested, { ...candidate, udn: 'uuid:B' }, 1).control_url == 'http://192.168.20.10:1400/B',
+	'nested renderer uses its own endpoint');
+check(parseDescription(nested, candidate, 1).control_url == 'http://192.168.20.10:1400/A',
+	'parent retains its own control address');
 let absoluteTransport = parseDescription(descriptionWithTransport('/upnp/control/AVTransport'), candidate, 1);
 check(absoluteTransport != null && absoluteTransport.control_url == 'http://192.168.20.10:1400/upnp/control/AVTransport', 'absolute-path AVTransport endpoint resolves on device');
 let basedTransport = parseDescription(descriptionWithTransport('AVTransport/control', 'http://192.168.20.10:1400/services/'), candidate, 1);

@@ -89,6 +89,11 @@ root=$(cd -- "${here}/.." && pwd)
 OUTPUT=${OUTPUT:-"${root}/packages/output"}
 
 SDK_NAME="openwrt-sdk-${SDK_VERSION}-${TARGET}_gcc-${GCC}_${LIBC}.Linux-x86_64"
+SDK_HASH=$(awk -v file="${SDK_NAME}.tar.zst" '$2 == file {print $1}' "${root}/scripts/sdk.sha256")
+[[ "$SDK_HASH" =~ ^[0-9a-f]{64}$ ]] || {
+	echo "missing digest for $SDK_NAME" >&2
+	exit 1
+}
 SDK_DIR="${HOME}/${SDK_NAME}"
 SDK_TARBALL="/tmp/${SDK_NAME}.tar.zst"
 SDK_URL="https://downloads.openwrt.org/releases/${SDK_VERSION}/targets/${SDK_TARGET}/${SDK_NAME}.tar.zst"
@@ -136,6 +141,8 @@ if [ "$CLEAN" = 1 ] && [ -d "$SDK_DIR" ]; then
 fi
 
 if [ -d "$SDK_DIR" ]; then
+	[ -f "$SDK_DIR/.airbridge-sdk.sha256" ] && grep -Fxq "$SDK_HASH" "$SDK_DIR/.airbridge-sdk.sha256" ||
+		die "SDK at $SDK_DIR has no matching download digest. Move it aside or use --clean to rebuild it."
 	log "reusing the SDK at ${SDK_DIR}"
 else
 	log "downloading ${SDK_NAME}"
@@ -150,8 +157,10 @@ else
 		die "the SDK tarball is only ${tarball_size} bytes; the download was truncated"
 	fi
 
+	printf '%s  %s\n' "$SDK_HASH" "$SDK_TARBALL" | sha256sum -c - || die 'SDK digest mismatch'
 	tar -I zstd -xf "$SDK_TARBALL" -C "${HOME}" ||
 		die "SDK extraction failed; the tarball may be corrupt"
+	printf '%s\n' "$SDK_HASH" >"$SDK_DIR/.airbridge-sdk.sha256"
 	rm -f "$SDK_TARBALL"
 fi
 

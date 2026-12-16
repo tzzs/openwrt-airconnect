@@ -162,7 +162,9 @@ bash scripts/build-local.sh
 | `CONFIG_LIBCURL_OPENSSL=y` | 不选 TLS 后端，curl 的 configure 会以 "TLS not detected" 失败，而那不是 manager 的问题 |
 | 按 `PKG_HASH` 校验 95 MB 归档 | 那两个静态二进制是 `airconnect-engine` 的全部载荷 |
 | 三个包分别 `make compile` | 失败时能指名是哪个包，而不是停在某个匿名目标上；中文包没有独立的编译目标，由 `luci.mk` 在编译 LuCI 包时随父包一并生成 |
-| 用 `apk manifest` 回读产物 | 空的 `bin/packages` 或缺少中文翻译包会被当成成功发布 |
+| 核对四个包，主机有 `apk` 时再用 `apk extract` 解包 | 缺少中文翻译包会让构建失败，解包检查能额外发现损坏或空包 |
+
+SDK 的 SHA-256 固定在 `scripts/sdk.sha256`，升级时从 [OpenWrt 校验清单](https://downloads.openwrt.org/releases/25.12.6/targets/armsr/armv8/sha256sums) 核对对应的文件名和摘要。旧版未记录摘要的本地 SDK 请先移到其他目录。独立的 `scripts/build-sdk.sh` 使用已准备好的 SDK，构建 LuCI 前会生成并验证前端资源。
 
 产物在 `packages/output/`，可以直接 `scp` 到路由器上装。
 

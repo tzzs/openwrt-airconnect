@@ -1070,6 +1070,124 @@ else
 	ok '--force-stop-new stops the new service'
 fi
 
+section 'refused repeated apply and invalid backup do not disturb playback'
+: >"${SB}/var/state/airconnect-manager.running"
+if ! run_script "$SB" --apply --force-stop-new >/dev/null && [ -f "$SB/var/state/airconnect-manager.running" ]; then
+	ok 'repeated apply refused before stopping the active manager'
+else
+	no 'repeated apply changed the running state'
+fi
+mv "$SB"/etc/airconnect-manager-backup/*/manifest.txt "$SB/removed-manifest"
+if ! run_script "$SB" --rollback >/dev/null && [ -f "$SB/var/state/airconnect-manager.running" ]; then
+	ok 'missing manifest refused before stopping the active manager'
+else
+	no 'rollback with missing manifest changed the running state'
+fi
+
+section 'rollback must be feasible before stopping a working manager'
+make_sandbox rollbackguards
+run_script "$SB" --apply >/dev/null || no 'guard fixture applies'
+: >"$SB/var/state/airconnect-manager.running"
+guard_log=$(shim_log "$SB" init-calls.log)
+guard_manifest=$(echo "$SB"/etc/airconnect-manager-backup/*/manifest.txt)
+guard_check() {
+	if ! run_script "$SB" --rollback >/dev/null &&
+		[ -f "$SB/var/state/airconnect-manager.running" ] &&
+		! grep -qx 'airconnect-manager stop' "$guard_log" &&
+		! grep -qx 'airconnect start' "$guard_log" &&
+		[ ! -e "${guard_manifest%/*}/rolled-back" ]; then
+		ok "refuses $1 before stopping the manager"
+	else
+		no "rollback did not preflight $1"
+	fi
+}
+mv "$SB/etc/init.d/airconnect" "$SB/removed-init"
+guard_check 'missing old init script'
+mv "$SB/removed-init" "$SB/etc/init.d/airconnect"
+mv "$SB/var/state/containers" "$SB/removed-containers"
+guard_check 'removed container'
+mv "$SB/removed-containers" "$SB/var/state/containers"
+mv "$SB/etc/config/airconnect" "$SB/old-config"
+mkdir "$SB/etc/config/airconnect"
+guard_check 'invalid restore destination'
+rmdir "$SB/etc/config/airconnect" || no 'directory was incorrectly used as a restore target'
+mv "$SB/old-config" "$SB/etc/config/airconnect"
+cp "$guard_manifest" "$SB/guard-original"
+printf 'legacy_enabled=no\n' >>"$guard_manifest"
+guard_check 'duplicate manifest flags'
+sed 's/^file=etc\/config\/airconnect mode=.*/file=etc\/config\/airconnect mode=40/' "$SB/guard-original" >"$guard_manifest"
+if run_script "$SB" --rollback >/dev/null &&
+	[ ! -f "$SB/var/state/airconnect-manager.running" ] &&
+	[ -f "$SB/var/state/airconnect.running" ] &&
+	[ "$(file_mode "$SB/etc/config/airconnect")" = 40 ]; then
+	ok 'retry restores legacy backups with short octal modes'
+else
+	no 'retry failed after rollback inputs were restored'
+fi
+
+make_sandbox badstat
+: >"$SB/var/state/airconnect-manager.running"
+printf '%s\n' '#!/bin/sh' 'exit 1' >"$SB/bin/stat"
+chmod +x "$SB/bin/stat"
+if ! run_script "$SB" --apply --force-stop-new >/dev/null &&
+	[ -f "$SB/var/state/airconnect-manager.running" ] &&
+	[ -f "$SB/var/state/airconnect.running" ] &&
+	[ -z "$(find "$SB/etc/airconnect-manager-backup" -name applied -print 2>/dev/null)" ]; then
+	ok 'unreadable permissions prevent migration before any service stops'
+else
+	no 'wrote an unusable backup when stat failed'
+fi
+make_sandbox badalias
+printf "\toption device_udn 'invalid'\n" >>"$SB/etc/config/airconnect"
+if output=$(run_script "$SB" --dry-run) && printf '%s\n' "$output" | grep -q 'device_udn=invalid -> skipped'; then
+	ok 'the dry run explains skipped device identifiers'
+else
+	no 'unusable device identifier silently skipped'
+fi
+
+for op in stop disable docker; do
+	make_sandbox "failure-$op"
+	shim="$SB/etc/init.d/airconnect"
+	method="$op"
+	if [ "$op" = docker ]; then
+		shim="$SB/bin/docker"
+		method=stop
+	fi
+	{
+		printf '%s\n' '#!/bin/sh'
+		printf '[ "$1" != "%s" ] || exit 1\n' "$method"
+		cat "$shim"
+	} >"$SB/fail-shim"
+	cat "$SB/fail-shim" >"$shim"
+	if output=$(run_script "$SB" --apply); then
+		no "unexpected success after $op failure"
+	elif grep -q "option enabled '0'" "$SB/etc/config/airconnect-manager" &&
+		! printf '%s' "$output" | grep -q 'airconnect-manager start'; then
+		ok "$op failure leaves the manager disabled, without startup instructions"
+	else
+		no "unsafe state or advice after $op failure"
+	fi
+done
+
+make_sandbox nonmain
+cat >"$SB/etc/config/airconnect" <<'CONFIG'
+config airconnect 'config'
+	option enabled '1'
+	option speaker_udn 'uuid:speaker1'
+	option max_volume '40'
+CONFIG
+if output=$(run_script "$SB" --dry-run) && printf '%s' "$output" | grep -q 'device_legacy.max_volume=40'; then
+	ok 'historical speaker_udn keeps the volume device-scoped in the config section'
+else
+	no 'non-main section device mapping failed' "$output"
+fi
+echo "	option device_udn 'uuid:other'" >>"$SB/etc/config/airconnect"
+if run_script "$SB" --apply >/dev/null; then
+	no 'ambiguous device identity should refuse migration'
+else
+	ok 'refuses conflicting identifiers'
+fi
+
 # --- (8) refuses to run without root and without a sandbox -----------------
 
 section 'refuses to run as non-root on the real filesystem'
