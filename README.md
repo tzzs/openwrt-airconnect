@@ -76,6 +76,8 @@ npm test
 
 - [Migration Guide (Chinese)](docs/MIGRATION.zh-CN.md): migrate, verify, or roll back a legacy installation.
 - [Release and Installation Guide (Chinese)](docs/RELEASE.zh-CN.md): supported targets, release flow, and pre-release checks.
+- [Architecture (Chinese)](docs/ARCHITECTURE.zh-CN.md): Windows app, unified management center, grouping, and repository strategy.
+- [Windows test package (Chinese)](apps/windows/README.zh-CN.md): run the AirConnect bridge on Windows, build and test it.
 
 ## License
 
