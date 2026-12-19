@@ -10,6 +10,16 @@ Windows 10/11 测试包将 AirPlay 1 音频桥接到同一局域网的 UPnP/DLNA
 
 `AirBridge.cmd test` 检查运行库、入口、两个 EXE、配置 XML、许可文件以及不可编辑文件的 SHA-256。XML 可自行修改。`install` 按当前用户、路径和引擎创建任务，`-Firewall` 只影响本次选定的程序和专用网络。移动或升级前请先卸载旧目录的任务和规则。
 
+## 多网卡上的 UPnP/DLNA 启动问题
+
+如果 Windows 同时连接了有线和 Wi-Fi，默认启动退出且 `logs\upnp-*.log` 出现 `UPnP init ... failed: -121`，先用 `ipconfig` 找到与音箱在同一局域网的另一个适配器的 IPv4 地址。退出 UPnP 后，在 `config/airupnp.xml` 的 `<airupnp>` 下添加一行（下面的地址仅为示例，且不要放在 `<common>` 内）：
+
+```xml
+<binding>192.168.1.25</binding>
+```
+
+执行 `AirBridge.cmd test` 和 `AirBridge.cmd start -Engine upnp`，再用 `AirBridge.cmd status` 核对。地址由 DHCP 分配时可能变化；手动验证前先重新核对，不要依赖旧地址自启。需要恢复自动选择时，删掉 `<binding>` 后重启 UPnP。此设置不修改 Windows 防火墙、系统服务或适配器，也不保证音箱能被发现。
+
 ## 本地构建
 
 依赖 Node.js 20+、支持 ZIP 的 bsdtar（Windows 和 macOS 自带的 tar）或 unzip。Windows 脚本使用系统自带的 Windows PowerShell 5.1。无需额外 npm 包。
