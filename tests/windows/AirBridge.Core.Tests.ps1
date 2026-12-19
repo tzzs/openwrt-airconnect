@@ -231,6 +231,20 @@ Describe 'start recovery' {
 }
 
 Describe 'package integrity and installation ownership' {
+	It 'launches Windows PowerShell from a PowerShell 7 module environment' -Skip:($PSVersionTable.PSEdition -ne 'Core' -or [string]::IsNullOrEmpty($env:AIRBRIDGE_PACKAGE_DIR)) {
+		$entry = Join-Path $env:AIRBRIDGE_PACKAGE_DIR 'AirBridge.cmd'
+		$originalModulePath = $env:PSModulePath
+		try {
+			# Reproduce the inherited module path from the PowerShell 7 parent.
+			$env:PSModulePath = Join-Path $PSHOME Modules
+			$output = & $entry test
+			$LASTEXITCODE | Should -Be 0
+			$output | Should -Contain 'Package OK.'
+		} finally {
+			$env:PSModulePath = $originalModulePath
+		}
+	}
+
 	It 'rejects missing, empty and changed files but permits edited valid XML' -Skip:([string]::IsNullOrEmpty($env:AIRBRIDGE_PACKAGE_DIR)) {
 		$copy = Join-Path $TestDrive 'edited package'
 		Copy-Item -LiteralPath $env:AIRBRIDGE_PACKAGE_DIR -Destination $copy -Recurse
