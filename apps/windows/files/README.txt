@@ -27,6 +27,16 @@ AirBridge for Windows x86 · 隔空音箱
 配置在 config\airupnp.xml 和 config\aircast.xml，编辑后停止并重新启动对应引擎。
 例如 UPnP 可设置 <max_volume>80</max_volume>。PCM 只适用于 UPnP。
 
+多网卡排查
+----------
+若默认启用 UPnP 时退出，且 logs\upnp-*.log 含 UPnP init ... failed: -121，
+用 ipconfig 找到与音箱在同一局域网的另一适配器的 IPv4 地址。停止 UPnP，
+在 config\airupnp.xml 的 <airupnp> 下（不是 <common> 内）添加：
+	<binding>192.168.1.25</binding>
+替换示例地址。执行 AirBridge.cmd test，再启动 UPnP 并检查 status。
+DHCP 地址可能变化，每次先核对；删掉这行并重启 UPnP 可恢复自动选择。
+无需因此修改防火墙规则或 Windows 的网络服务。
+
 登录自启
 --------
 
