@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/tzzs/openwrt-airconnect/compare/v0.3.2...v0.3.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **luci:** improve AirBridge layout and discovery evidence ([#46](https://github.com/tzzs/openwrt-airconnect/issues/46)) ([e542b95](https://github.com/tzzs/openwrt-airconnect/commit/e542b958419d722e98ba3bd3101a05ca76fb6bed))
+
 ## [0.3.2](https://github.com/tzzs/openwrt-airconnect/compare/v0.3.1...v0.3.2) (2026-12-21)
 
 ### Bug Fixes
