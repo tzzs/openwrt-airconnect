@@ -2,7 +2,7 @@ import { AudioLines, Radio, Router, ScanLine, Speaker } from 'lucide-react';
 import { audioSettings, diagnose, profilePatch } from '../lib/signal.js';
 import { Button } from './ui/button.jsx';
 
-function Stage({ icon: Icon, label, value, state }) {
+function Stage({ icon: Icon, label, value, state, detail }) {
   return (
     <li className={'ac-stage ' + (state === true ? 'is-good' : state === false ? 'is-bad' : '')}>
       <span>
@@ -11,28 +11,34 @@ function Stage({ icon: Icon, label, value, state }) {
       <div>
         <small>{label}</small>
         <strong>{value}</strong>
+        {detail && <small>{detail}</small>}
       </div>
     </li>
   );
 }
 
 export function Signal({ status, device, scan, disabled, busy, onScan, presentation, t: _ }) {
-  const service = status?.services?.[device.engine];
-  const upnp = device.engine === 'upnp';
   const diagnostic = diagnose(status, device, _, disabled);
-  const seen = upnp && scan.last_scan && !scan.error ? device.online : null;
+  const service = status?.services?.[diagnostic.engine];
+  const upnp = diagnostic.engine === 'upnp';
+  const seen = device?.online;
+  const broadcast = device ? device.broadcasting : service?.broadcasting;
+  const observed = diagnostic.playback !== null;
+  const lastSeen = device?.last_seen && presentation.time(device.last_seen);
   return (
-    <section className="ac-signal ac-panel">
+    <section className="ac-signal ac-panel" aria-labelledby="ac-diagnostics">
       <div className="ac-panel-heading">
-        <div>
-          <h2>{_('Connection diagnostics')}</h2>
-          <p>
+        <h2 id="ac-diagnostics">{_('Connection diagnostics')}</h2>
+        <div className="ac-diagnostic-actions">
+          <span>
             {status?.interface || _('Unknown')}
             {' · '}
-            {upnp ? presentation.scanStatus(scan).text : presentation.engineLabel(device.engine)}
-          </p>
-        </div>
-        {(upnp || scan.broadcastOnly) && (
+            {scan.unavailable
+              ? _('Unknown')
+              : scan.broadcastOnly
+                ? presentation.engineLabel('cast')
+                : presentation.scanStatus(scan).text}
+          </span>
           <Button
             size="sm"
             type="button"
@@ -48,42 +54,58 @@ export function Signal({ status, device, scan, disabled, busy, onScan, presentat
                 ? _('Scanning speakers')
                 : _('Run diagnostics')}
           </Button>
-        )}
+        </div>
       </div>
       <ol className="ac-path">
         <Stage
           icon={Speaker}
           label={upnp ? _('DLNA speaker') : _('Chromecast')}
           state={seen}
-          value={presentation.onlineLabel(seen)}
+          value={!device ? _('No speaker selected') : presentation.onlineLabel(seen)}
+          detail={lastSeen ? _('Last discovered') + ' · ' + lastSeen : null}
         />
         <Stage
           icon={Router}
           label="AirBridge"
           state={service?.running}
           value={presentation.serviceLabel(service)}
+          detail={presentation.engineLabel(diagnostic.engine)}
         />
         <Stage
           icon={Radio}
-          label="AirPlay"
-          state={device.broadcasting}
-          value={presentation.broadcastStatus(device.broadcasting)}
+          label={device ? 'AirPlay' : _('Engine AirPlay broadcast')}
+          state={broadcast}
+          value={presentation.broadcastStatus(broadcast)}
+          detail={
+            status?.broadcast?.observed_at && !status.broadcast.error
+              ? _('Last broadcast check') + ' · ' + presentation.time(status.broadcast.observed_at)
+              : null
+          }
         />
       </ol>
       <p role="status" className="ac-advice">
         {scan.running ? _('Discovery is in progress.') : diagnostic.hint}
       </p>
-      {upnp && (
-        <div className="ac-measure">
-          <span>
-            {_('Control response')} <strong>{diagnostic.control || '—'}</strong>
-          </span>
-          <span>
-            {_(
-              'Time to read the speaker state, including router overhead. Audio delay is not measured.',
-            )}
-          </span>
-        </div>
+      {device && upnp && (
+        <dl className="ac-measure">
+          <div>
+            <dt>{_('Last device playback observation')}</dt>
+            <dd>
+              {observed ? (diagnostic.playback ? _('Playing') : _('Not playing')) : _('Unknown')}
+            </dd>
+            {observed && <small>{presentation.time(device.playback_observed_at)}</small>}
+          </div>
+          <div>
+            <dt>{_('Control request round trip')}</dt>
+            <dd>{diagnostic.control ?? _('Not measured')}</dd>
+            <small>{_('Reading playback state, including router processing.')}</small>
+          </div>
+          <div>
+            <dt>{_('End-to-end audio delay')}</dt>
+            <dd>{_('Not measured')}</dd>
+            <small>{_('Start and pause require a separate acoustic test.')}</small>
+          </div>
+        </dl>
       )}
     </section>
   );
@@ -100,7 +122,7 @@ export function BufferControls({ main, values, set, busy, t: _ }) {
   return (
     <section className="ac-panel ac-tuning">
       <div className="ac-panel-heading">
-        <h2>{_('Playback buffer')}</h2>
+        <h2>{_('Configured playback buffer')}</h2>
         <AudioLines />
       </div>
       <div className="ac-options" role="group" aria-label={_('Playback buffer')}>
@@ -127,7 +149,7 @@ export function BufferControls({ main, values, set, busy, t: _ }) {
       <dl className="ac-buffers">
         <div>
           <dt>{_('RTP buffer')}</dt>
-          <dd>{audio.rtp === 0 ? _('Automatic') : format(audio.rtp)}</dd>
+          <dd>{format(audio.rtp)}</dd>
         </div>
         <div>
           <dt>{_('HTTP silence')}</dt>

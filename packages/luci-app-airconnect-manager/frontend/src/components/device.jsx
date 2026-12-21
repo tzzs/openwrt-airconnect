@@ -13,6 +13,8 @@ import { Button } from './ui/button.jsx';
 import { Switch } from './ui/switch.jsx';
 import { useContext } from 'react';
 import { EditLock, Field } from './field.jsx';
+import { previewField } from '../lib/fields.js';
+import { profileOnly } from '../lib/model.js';
 import { BufferControls } from './signal.jsx';
 
 /**
@@ -54,7 +56,9 @@ export function DeviceEditor({
         <div className="ac-setup-illustration">
           <Compass />
         </div>
-        <h2>{_('This speaker is discovered')}</h2>
+        <h2>
+          {device.online === true ? _('This speaker is discovered') : _('Set up this speaker')}
+        </h2>
         <p>
           {_(
             'Create a local profile to give it an AirPlay name, set its volume and choose how it bridges audio.',
@@ -73,7 +77,7 @@ export function DeviceEditor({
   }
 
   return (
-    <div className="ac-editor-stack">
+    <div className={'ac-editor-stack ac-editor-' + device.engine}>
       <section className="ac-panel ac-panel-accent">
         <div className="ac-panel-heading">
           <div>
@@ -94,7 +98,7 @@ export function DeviceEditor({
             .map((field) => (
               <Field
                 key={field.name}
-                field={field}
+                field={previewField(field, device, main, rules, _)}
                 value={values && values[field.name]}
                 onChange={(value) => set(field.name, value)}
                 rules={rules}
@@ -138,7 +142,11 @@ export function DeviceEditor({
         <div className="ac-panel-heading">
           <div>
             <h2>{_('Device facts')}</h2>
-            <p>{_('Reported by the last discovery response.')}</p>
+            <p>
+              {profileOnly(device)
+                ? _('No discovery record for this configuration.')
+                : _('Reported by the last discovery response.')}
+            </p>
           </div>
           <Info />
         </div>
@@ -182,6 +190,8 @@ export function DeviceHero({ device, presentation, t }) {
       : function (s) {
           return s;
         };
+  const profile = profileOnly(device);
+  const original = device.original_name?.trim();
   const broadcast = presentation.deviceBroadcastBadge(device.broadcasting);
   return (
     <div className="ac-device-hero">
@@ -192,29 +202,23 @@ export function DeviceHero({ device, presentation, t }) {
         <span className="ac-hero-engine">
           {device.engine === 'cast' ? _('Chromecast receiver') : _('UPnP / DLNA receiver')}
         </span>
-        <h1>{device.name || device.original_name || _('Unnamed speaker')}</h1>
+        <h1>{device.name || original || (profile ? _('Saved configuration') : device.udn)}</h1>
         <p>
-          {device.name && device.original_name !== device.name
-            ? _('AirPlay name override is active.')
-            : _('Using the original speaker name.')}
+          {device.name && device.configured
+            ? _('AirPlay name configured.')
+            : original
+              ? _('Using the original speaker name.')
+              : _('The speaker has not reported an original name.')}
         </p>
-        {device.engine === 'upnp' && (
-          <p>
-            {_('Last device playback observation')} ·{' '}
-            {device.online === true &&
-            device.playback_observed_at &&
-            typeof device.playback_state === 'boolean'
-              ? (device.playback_state ? _('Playing') : _('Not playing')) +
-                ' · ' +
-                presentation.time(device.playback_observed_at)
-              : _('Unknown')}
-          </p>
-        )}
       </div>
       <div className="ac-hero-state">
         <span className={'ac-hero-pill ' + (device.online === true ? 'is-positive' : 'is-neutral')}>
           {device.online === true ? <Check /> : <Circle />}
-          {presentation.onlineLabel(device.online)}
+          {profile
+            ? _('Undiscovered')
+            : device.online === false
+              ? _('Offline')
+              : presentation.onlineLabel(device.online)}
         </span>
         <span className={'ac-hero-pill is-' + broadcast.tone}>{broadcast.label}</span>
       </div>

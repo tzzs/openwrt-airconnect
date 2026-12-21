@@ -48,7 +48,11 @@ export function createServices(context) {
       return uci.sections('airconnect-manager', type, callback);
     },
     set(section, option, value) {
-      uci.set('airconnect-manager', section, option, value);
+      // An empty device option means inheritance. Older adapters may keep
+      // the empty string, which config.uc also treats as inherited.
+      if (section !== 'main' && value === '' && typeof uci.unset === 'function')
+        uci.unset('airconnect-manager', section, option);
+      else uci.set('airconnect-manager', section, option, value);
     },
     add(type) {
       return uci.add('airconnect-manager', type);

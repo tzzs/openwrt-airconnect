@@ -48,16 +48,12 @@ export const ZH = {
   'Speaker MAC': '音箱 MAC 地址',
   'Last IP address': '上次 IP 地址',
   'FLAC · short blocks': 'FLAC · 短分块',
-  Automatic: '自动',
   'Playback buffer': '播放缓冲',
   'RTP buffer': 'RTP 缓冲',
   'HTTP silence': 'HTTP 前置静音',
   'Run diagnostics': '开始诊断',
   'Connection diagnostics': '连接诊断',
   'DLNA speaker': 'DLNA 音箱',
-  'Control response': '控制响应',
-  'Time to read the speaker state, including router overhead. Audio delay is not measured.':
-    '读取音箱状态的耗时，包含路由器处理时间。实际出声延迟需另行测量。',
   'Low latency removes startup silence and shortens FLAC blocks. Pause depends on the sender and speaker. Use Compatibility if audio drops out.':
     '低延迟模式去掉前置静音，缩短 FLAC 分块。暂停速度还受手机和音箱影响。若出现断音，请切回兼容模式。',
   'RTP buffer and HTTP silence in ms. Try 500:0 for less delay or 1000:2000 for compatibility.':
@@ -71,12 +67,10 @@ export const ZH = {
     '发现失败，请在全局设置中检查局域网接口。',
   'Run diagnostics to check discovery and AirPlay on this interface.':
     '开始诊断可检查当前接口的音箱发现和 AirPlay 广播。',
-  'No DLNA reply. Check speaker power, Wi-Fi and client isolation. Scan again after reconnecting.':
-    '未收到音箱的 DLNA 回复。请检查电源、Wi-Fi 和客户端隔离设置，重新连网后再扫描。',
   'The router advertised this receiver. If it is missing on iPhone, check Wi-Fi isolation and multicast forwarding.':
     '路由器已广播此音箱。若 iPhone 仍找不到，请检查 Wi-Fi 隔离和组播转发。',
-  'AirPlay was not confirmed. Run diagnostics again to request a fresh announcement. Check the service log if it persists.':
-    '未确认 AirPlay 广播。重新诊断可请求引擎再次广播，若仍无响应，请查看服务日志。',
+  'AirPlay was not confirmed. Run diagnostics again to recheck the broadcast. Check the service log if it persists.':
+    '未确认 AirPlay 广播。请重新诊断以复查广播，若仍未检测到，请查看服务日志。',
   'Refresh AirPlay announcements': '定期刷新 AirPlay 广播',
   'Ask running receivers to announce every 90 seconds. This does not restart playback or wake offline speakers.':
     '每 90 秒请求在线接收端重新广播，不会重启播放或唤醒离线音箱。',
@@ -87,9 +81,6 @@ export const ZH = {
   Advanced: '高级',
   'Advanced audio settings': '高级音频设置',
   'Advanced settings': '高级设置',
-  AirBridge: '隔空音箱',
-  'AirBridge · 隔空音箱': 'AirBridge · 隔空音箱',
-  'AirBridge health overview': '隔空音箱健康概览',
   AirPlay: 'AirPlay',
   'AirPlay bridge': 'AirPlay 桥接',
   'AirPlay broadcast': 'AirPlay 广播',
@@ -97,8 +88,31 @@ export const ZH = {
   'AirPlay broadcast (UPnP)': 'AirPlay 广播（UPnP）',
   'AirPlay lists these receivers under one name. Give each speaker its own name.':
     'AirPlay 会将这些接收器显示为同一个名称。请为每个音箱设置独立名称。',
+  AirBridge: 'AirBridge',
+  'AirBridge health overview': 'AirBridge 健康概览',
+  'Saved configuration': '已保存的配置',
+  'Undiscovered configured devices': '未发现的已配置设备',
+  'No discovery record for this configuration.': '这项配置没有对应的设备发现记录。',
+  Undiscovered: '未发现',
+  Offline: '离线',
+  'No speaker selected': '未选择音箱',
+  'No recent DLNA reply. Check power and Wi-Fi, then scan again.':
+    '近期没有收到 DLNA 回复，请检查音箱电源和 Wi-Fi，再重新扫描。',
+  'Check the Cast engine’s AirPlay broadcast. Speaker discovery runs separately.':
+    '可检查 Cast 引擎的 AirPlay 广播。音箱由 Cast 引擎单独发现。',
+  'Engine AirPlay broadcast': '引擎的 AirPlay 广播',
+  'Configured playback buffer': '播放缓冲配置',
+  'Control request round trip': '控制请求往返耗时',
+  'Reading playback state, including router processing.':
+    '读取播放状态的耗时，包含路由器处理时间。',
+  'End-to-end audio delay': '音频端到端延迟',
+  'Not measured': '未测量',
+  'Start and pause require a separate acoustic test.': '从操作到实际出声或停声，需单独收音测量。',
+  'Default AirPlay name': '默认 AirPlay 名称',
+  'The speaker has not reported an original name.': '音箱未提供原始名称。',
+  'Global value': '全局值',
   'AirPlay name': 'AirPlay 名称',
-  'AirPlay name override is active.': 'AirPlay 名称覆盖已启用。',
+  'AirPlay name configured.': '已配置 AirPlay 名称。',
   'Another AirConnect instance was detected.': '检测到另一个 AirConnect 实例。',
   'Applied when a speaker does not define its own value.': '在音箱没有单独设置时使用。',
   'Apply failed — changes remain pending': '应用失败 — 更改仍处于待应用状态',
@@ -302,7 +316,6 @@ export const ZH = {
   Unknown: '未知',
   'Unknown — the engines expose no documented playback status, so this is never inferred from the broadcast state.':
     '未知 — 引擎没有文档化的播放状态，因此不会根据广播状态推断。',
-  'Unnamed speaker': '未命名音箱',
   'Unsaved changes': '未保存的更改',
   'Use a lowercase http:// or https:// URL.': '使用小写的 http:// 或 https:// 网址。',
   'Use a name that is not only spaces.': '名称不能仅由空格组成。',

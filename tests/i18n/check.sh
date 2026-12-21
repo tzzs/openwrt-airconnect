@@ -49,13 +49,13 @@ for line in open(sys.argv[1], encoding='utf-8'):
     elif not line.startswith('"'):
         field = None
 if msgid is not None: entries.append((msgid, msgstr))
-allowed_empty = {'AirBridge · 隔空音箱'}
+allowed_empty = {'AirBridge'}
 untranslated = [item for item, value in entries if item and not value and item not in allowed_empty]
 if untranslated: sys.exit(1)
 menu = json.load(open(sys.argv[2], encoding='utf-8'))
-if not any(spec.get('title') == 'AirBridge · 隔空音箱' for spec in menu.values()): sys.exit(1)
+if not any(spec.get('title') == 'AirBridge' for spec in menu.values()): sys.exit(1)
 PY
-	then ok 'translation has no untranslated non-header entries except the bilingual menu title'; else no 'translation has no untranslated non-header entries except the bilingual menu title' 'unexpected empty msgstr or bilingual menu title missing'; fi
+	then ok 'translation has no untranslated non-header entries except the brand name'; else no 'translation has no untranslated non-header entries except the brand name' 'unexpected empty msgstr or AirBridge menu title missing'; fi
 fi
 
 frontend="${app}/frontend/src"

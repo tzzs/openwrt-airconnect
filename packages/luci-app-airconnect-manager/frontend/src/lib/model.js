@@ -50,6 +50,44 @@ export function deviceKey(engine, udn) {
   return engine + '\n' + udn;
 }
 
+// A UCI section alone is not evidence of a discovered receiver. Keep it
+// recoverable even when a failed status poll clears every live flag.
+export function profileOnly(device) {
+  return (
+    device.configured === true &&
+    device.online !== true &&
+    !trimTrailing(device.original_name) &&
+    !device.last_seen
+  );
+}
+
+export function groupDevices(devices, available = true) {
+  const online = [],
+    history = [],
+    profiles = [];
+  for (const device of devices) {
+    // Sort by the last good reply before expiring its live indicators. If
+    // UCI order puts an offline speaker first, a failed poll must not open it.
+    const row = available
+      ? device
+      : {
+          ...device,
+          online: null,
+          broadcasting: null,
+          last_address: device.address || device.last_address,
+          address: null,
+          control_url: null,
+          control_ms: null,
+          playback_state: null,
+          playback_observed_at: null,
+        };
+    if (profileOnly(device)) profiles.push(row);
+    else if (device.online === true) online.push(row);
+    else history.push(row);
+  }
+  return { speakers: online.concat(history), profiles };
+}
+
 /**
  * The AirPlay name each configured speaker will broadcast: an explicit override,
  * otherwise the name discovery reported. A speaker with neither has nothing to

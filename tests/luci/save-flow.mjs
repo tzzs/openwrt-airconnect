@@ -41,6 +41,7 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
     errors = [];
   let poll,
     fail = false,
+    scanError = true,
     hold = false,
     resume;
   const uci = {
@@ -76,16 +77,17 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
           return {
             enabled: true,
             services: { upnp: { enabled: true, running: true, broadcasting: true } },
-            scan: { error: 'SCAN_TEST' },
+            scan: { error: scanError ? 'SCAN_TEST' : null, last_scan: 1700000000 },
             devices: [
               {
                 engine: 'upnp',
                 udn: 'uuid:one',
                 original_name: 'Kitchen',
-                online: true,
-                control_ms: 23,
-                playback_state: true,
-                playback_observed_at: 1700000000,
+                online: !scanError,
+                last_seen: 1700000000,
+                control_ms: scanError ? null : 23,
+                playback_state: scanError ? null : true,
+                playback_observed_at: scanError ? null : 1700000000,
               },
             ],
           };
@@ -136,19 +138,59 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   await click('Back to devices');
   await until(() => doc.body.textContent.includes('SCAN_TEST'));
   assert.equal(w.location.pathname, '/admin/services/airbridge');
-  await until(() => button('Set up this speaker'));
+  assert.match(doc.querySelector('.ac-device-hero').textContent, /Offline/);
+  assert.match(doc.querySelector('.ac-measure').textContent, /Unknown/);
+  assert.doesNotMatch(doc.querySelector('.ac-measure').textContent, /Playing|23 ms/);
+  scanError = false;
+  doc.querySelector('[aria-label="Refresh status"]').click();
+  await until(() => doc.querySelector('.ac-measure').textContent.includes('23 ms'));
+  assert.doesNotMatch(doc.body.textContent, /SCAN_TEST/);
   assert.match(doc.body.textContent, /Using the original speaker name/);
+  assert.match(doc.querySelector('.ac-measure').textContent, /End-to-end audio delayNot measured/);
   assert.match(doc.body.textContent, /Last device playback observation.*Playing/);
   await click('Set up this speaker');
   await until(() => doc.querySelector('#device-enabled-new123'));
+  for (const [field, placeholder] of [
+    ['name', 'Kitchen'],
+    ['max_volume', 'Not provided'],
+  ]) {
+    const input = doc.querySelector('#ac-device-new123-' + field);
+    assert.equal(input.placeholder, placeholder);
+    assert.equal(input.value, '');
+    assert.ok(
+      doc.getElementById(input.getAttribute('aria-describedby')).textContent.includes(placeholder),
+    );
+  }
   await click('Low latency');
   await until(() => doc.querySelector('.ac-buffers').textContent.includes('FLAC:0/1152'));
   await click('Save');
   await until(() => doc.querySelector('#device-enabled-cfg456'));
+  for (const field of ['name', 'max_volume']) {
+    assert.ok(!(field in saved[0].cfg456));
+    assert.ok(!(field in validated[0].devices[0]));
+  }
+  // Clear edits after the temporary UCI section has been renamed. LuCI may
+  // unset an empty option, while this UCI double keeps the empty string.
+  for (const [key, value] of [
+    ['name', 'Override'],
+    ['max_volume', '30'],
+  ]) {
+    const input = doc.querySelector('#ac-device-cfg456-' + key);
+    const change = (next) => {
+      Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(input, next);
+      input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    };
+    change(value);
+    await until(() => db.cfg456[key] === value);
+    change('');
+    await until(() => (db.cfg456[key] ?? '') === '');
+  }
   await click('Save and apply');
   await until(() => applied.length);
   assert.deepEqual(applied, [true]);
   for (const { devices } of validated) {
+    assert.equal(devices[0].name ?? '', '');
+    assert.equal(devices[0].max_volume ?? '', '');
     assert.equal(devices[0].latency, '500:0');
     assert.equal(devices[0].codec, 'flac:0/1152');
     assert.equal(devices[0].flush, '1');
@@ -157,6 +199,10 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
     validated.map((c) => c.devices.map((d) => d.section)),
     [['new123'], ['cfg456']],
   );
+  for (const snapshot of saved) {
+    assert.equal(snapshot.cfg456.name ?? '', '');
+    assert.equal(snapshot.cfg456.max_volume ?? '', '');
+  }
   assert.deepEqual(errors, []);
   await click('Global settings');
   hold = true;
@@ -188,7 +234,7 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   assert.match(doc.body.textContent, /Last device playback observation.*Playing/);
 });
 
-test('development preview mounts the built frontend and applies only to the mock backend', async (t) => {
+function mountPreview(t) {
   const preview = (name) => readFileSync(new URL('../../dev/' + name, import.meta.url), 'utf8');
   const dom = new JSDOM(preview('index.html'), {
     url: 'https://preview.invalid/dev/',
@@ -211,7 +257,59 @@ test('development preview mounts the built frontend and applies only to the mock
   );
   w.eval(bundle);
   w.eval(preview('luci-preview.js'));
+  return { doc, w };
+}
+
+test('saved profiles require an explicit selection and diagnostics work without a speaker', async (t) => {
+  const { doc, w } = mountPreview(t);
+  const { status, calls, data } = w.airconnectDemo;
+  // One profile in RPC and one only in local UCI. Neither has ever replied.
+  status.devices = [
+    {
+      engine: 'upnp',
+      udn: data.example.udn,
+      online: false,
+      configured: true,
+      name: 'Kitchen override',
+    },
+  ];
+  const toggle = await until(() => doc.querySelector('.ac-profiles-toggle'));
+  assert.equal(doc.querySelector('.ac-brand-lockup strong').textContent, 'AirBridge');
+  assert.equal(doc.querySelector('.ac-rail-count').textContent, '0');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(doc.querySelector('.ac-device-row, .ac-device-hero, .ac-editor-stack'), null);
+  assert.match(doc.querySelector('.ac-path').textContent, /No speaker selected/);
+  assert.match(doc.querySelector('.ac-path').textContent, /Engine AirPlay broadcast/);
+  const run = doc.querySelector('.ac-signal button');
+  assert.equal(run.disabled, false);
+  run.click();
+  await until(() => calls.scan === 1);
+  toggle.click();
+  await until(() => doc.querySelectorAll('.ac-device-row').length === 2);
+  assert.equal(doc.querySelector('.ac-editor-stack'), null);
+  doc.querySelector('.ac-device-row').click();
+  const input = await until(() => doc.querySelector('#ac-device-example-name'));
+  assert.equal(input.placeholder, 'Not provided');
+  assert.equal(input.value, '');
+  assert.match(doc.querySelector('.ac-device-hero').textContent, /AirPlay name configured/);
+  assert.match(doc.querySelector('.ac-path').textContent, /Not currently discovered/);
+  assert.equal(doc.querySelector('.ac-stage.is-good:first-child'), null);
+  assert.equal(calls.validate, 0);
+});
+
+test('development preview mounts the built frontend and applies only to the mock backend', async (t) => {
+  const { doc, w } = mountPreview(t);
   await until(() => doc.body.textContent.includes('Example living room speaker'));
+  const input = doc.querySelector('#ac-device-example-max_volume');
+  assert.equal(input.placeholder, '100');
+  const edit = (value) => {
+    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+  };
+  edit('22');
+  await until(() => w.airconnectDemo.data.example.max_volume === '22');
+  edit('');
+  await until(() => !('max_volume' in w.airconnectDemo.data.example));
   (
     await until(() =>
       [...doc.querySelectorAll('button')].find(

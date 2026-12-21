@@ -49,6 +49,7 @@ if (ROOT == null || ROOT == '')
 const HERE = fs.dirname(sourcepath());
 const PLUGIN = HERE + '/../../packages/airconnect-manager/files/usr/share/rpcd/ucode/airconnect-manager';
 const STATE_DIR = ROOT + '/var/lib/airconnect-manager';
+const BOOT_ID = '00000000-0000-0000-0000-000000000001';
 const LOG_FILE = ROOT + '/var/log/airconnect-manager.log';
 
 let passed = 0;
@@ -139,7 +140,7 @@ function discoveredDevice(index) {
 		model: longText('Model', index),
 		manufacturer: longText('Manufacturer', index),
 		address: '192.0.2.' + (1 + (index % 254)),
-		last_seen: 1700000000 - index,
+		last_seen: time() - 60 - index,
 		online: true
 	};
 }
@@ -162,6 +163,7 @@ function newSandbox() {
 	removeTree(ROOT);
 	mkdirp(ROOT);
 	installStubs(STUBS);
+	writeFile(ROOT + '/proc/sys/kernel/random/boot_id', BOOT_ID + '\n');
 	// The plugin shells out to `ps w` on every status call to detect a foreign
 	// engine (detectConflicts). Installing a fake one in the sandbox keeps that
 	// path exercised without depending on the host's process table, and lets the
@@ -262,10 +264,12 @@ test('status reply size for 1, 8, 32 and 64 devices', () => {
 			devices: configured,
 			services: { 'airconnect-manager': { instances: { upnp: { running: true, pid: 4242 } } } }
 		});
-		writeFile(STATE_DIR + '/devices.json', sprintf('%J\n', { scanned_at: time() - 60, devices: cached }));
+		writeFile(STATE_DIR + '/devices.json', sprintf('%J\n', { scanned_at: time() - 60, interface: 'br-lan', boot_id: BOOT_ID, devices: cached }));
 		let reply = plugin().status.call({ args: {} });
 		assert(length(reply.devices) == count,
 			count + ' devices requested, ' + length(reply.devices) + ' in the reply');
+		for (let device in reply.devices)
+			assert(device.online === true, 'fixture must measure a confirmed discovery, not a saved-only record');
 		let bytes = replyBytes(reply);
 		statusSizes[count] = bytes;
 		push(rows, sprintf('      %2d device(s): %6d bytes (%s)', count, bytes, kib(bytes)));
@@ -284,7 +288,7 @@ test('the 64-device cap holds when 128 devices are offered', () => {
 		devices: configured,
 		services: { 'airconnect-manager': { instances: { upnp: { running: true, pid: 4242 } } } }
 	});
-	writeFile(STATE_DIR + '/devices.json', sprintf('%J\n', { scanned_at: time() - 60, devices: cached }));
+	writeFile(STATE_DIR + '/devices.json', sprintf('%J\n', { scanned_at: time() - 60, interface: 'br-lan', boot_id: BOOT_ID, devices: cached }));
 	let reply = plugin().status.call({ args: {} });
 	assert(length(reply.devices) == 64,
 		'expected the documented 64-device cap, got ' + length(reply.devices));

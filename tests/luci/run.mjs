@@ -315,21 +315,21 @@ function navigationSection() {
     ),
   );
   check(
-    menu['admin/services/airbridge']?.title === 'AirBridge · 隔空音箱',
-    'the LuCI menu shows the English and Chinese product names',
+    menu['admin/services/airbridge']?.title === 'AirBridge',
+    'the LuCI menu shows AirBridge without a translated alias',
   );
   const luciMakefile = readFileSync(
     join(ROOT, 'packages/luci-app-airconnect-manager/Makefile'),
     'utf8',
   );
   check(
-    luciMakefile.split('\n').includes('LUCI_TITLE:=AirBridge · 隔空音箱'),
-    'the LuCI package index shows the English and Chinese product names',
+    luciMakefile.split('\n').includes('LUCI_TITLE:=AirBridge'),
+    'the LuCI package index shows AirBridge without a translated alias',
   );
   const packageMakefile = readFileSync(join(ROOT, 'packages/airconnect-manager/Makefile'), 'utf8');
   check(
-    packageMakefile.split('\n').includes('  TITLE:=AirBridge · 隔空音箱'),
-    'the backend package index shows the English and Chinese product names',
+    packageMakefile.split('\n').includes('  TITLE:=AirBridge'),
+    'the backend package index shows AirBridge without a translated alias',
   );
   check(
     menu['admin/services/airconnect-manager']?.action?.type === 'alias' &&

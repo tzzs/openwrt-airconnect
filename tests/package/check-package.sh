@@ -349,11 +349,11 @@ if grep -Eq '^[[:space:]]*SECTION:=utils$' "${makefile}" && grep -Eq '^[[:space:
 else
 	no 'recipe uses SECTION utils and CATEGORY Utilities' 'wrong section or category'
 fi
-if grep -Fqx '  TITLE:=AirBridge · 隔空音箱' "${makefile}" &&
-	grep -Fqx 'LUCI_TITLE:=AirBridge · 隔空音箱' "${root}/packages/luci-app-airconnect-manager/Makefile"; then
-	ok 'both package indexes use the English-first product title'
+if grep -Fqx '  TITLE:=AirBridge' "${makefile}" &&
+	grep -Fqx 'LUCI_TITLE:=AirBridge' "${root}/packages/luci-app-airconnect-manager/Makefile"; then
+	ok 'both package indexes use the AirBridge product title'
 else
-	no 'both package indexes use the English-first product title' 'wrong title'
+	no 'both package indexes use the AirBridge product title' 'wrong title'
 fi
 
 # luci.mk already calls BuildPackage for the main package and for the

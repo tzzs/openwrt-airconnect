@@ -8,7 +8,7 @@
 
 ## 1. 背景
 
-现有仓库 `openwrt-airconnect` 是面向 [philippe44/AirConnect](https://github.com/philippe44/AirConnect) 的 OpenWrt/iStoreOS 适配项目（产品名 AirBridge · 隔空音箱）。它已经提供：
+现有仓库 `openwrt-airconnect` 是面向 [philippe44/AirConnect](https://github.com/philippe44/AirConnect) 的 OpenWrt/iStoreOS 适配项目（产品名 AirBridge）。它已经提供：
 
 - UCI 单一配置源（`/etc/config/airconnect-manager`）与引擎 XML 的生成；
 - `airupnp` / `aircast` 两个上游引擎的 procd 托管；

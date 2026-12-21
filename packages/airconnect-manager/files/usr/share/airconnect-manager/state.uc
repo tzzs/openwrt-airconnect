@@ -22,9 +22,10 @@ const MAX_DEVICES = 64;
 const MAX_ERRORS = 20;
 const MAX_ERROR_BYTES = 512;
 const MAX_LINE_BYTES = 512;
-// A discovery snapshot is shown for a day. Older data is not "last seen"; it is
-// history, and presenting it as current state would be a lie.
+// Keep a day of display-only history for saved profiles, but a recent
+// successful discovery is required for online state and live endpoints.
 const CACHE_MAX_AGE = 86400;
+const DISCOVERY_LIVE_MAX_AGE = 300;
 // Tolerate a small clock step backwards without discarding a fresh snapshot.
 const CACHE_FUTURE_SKEW = 300;
 // /bin/ps output is read with a 64 KiB cap; the parser applies the same bound
@@ -86,6 +87,12 @@ function interfaceOrNull(value) {
 		return null;
 	let m = match(value, /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/);
 	return m != null && length(m[0]) == length(value) ? value : null;
+}
+
+function bootOrNull(value) {
+	if (type(value) != 'string' || length(value) != 36)
+		return null;
+	return match(value, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) ? value : null;
 }
 
 function deviceKey(engine, udn) {
@@ -267,6 +274,7 @@ const lastKnown = function(cached, profiles, now) {
 				continue;
 			let key = deviceKey(d.engine, d.udn);
 			if (!exists(inventory.entries, key) || (!exists(result, key) && length(result) >= MAX_DEVICES)) continue;
+			if (result[key]?.last_seen > d.last_seen) continue;
 			result[key] = { engine: d.engine, udn: d.udn, original_name: d.original_name, model: d.model,
 				manufacturer: d.manufacturer, address: d.address, mac: d.mac, last_seen: d.last_seen };
 		}
@@ -286,8 +294,8 @@ const buildStatus = function(options) {
 	options = options ?? {};
 	let main = type(options.uciMain) == 'object' && options.uciMain != null ? options.uciMain : {};
 	let state = type(options.serviceState) == 'object' && options.serviceState != null ? options.serviceState : {};
-	let cached = freshCache(options.cached, options.now);
-	let broadcast = freshBroadcast(options.broadcast, options.now);
+	let now = options.now ?? time();
+	let cached = freshCache(options.cached, now);
 	let conflicts = [];
 	for (let conflict in options.conflicts ?? [])
 		if (type(conflict) == 'string' && conflict != '')
@@ -295,8 +303,14 @@ const buildStatus = function(options) {
 	// The observation the decision functions see. A stale or absent observation
 	// is represented as complete:false, so every reduction below returns null and
 	// the page renders unknown.
+	// Omitted interface in a real UCI main section uses config.uc's default.
+	// No UCI section or an explicitly invalid value is still unknown.
+	let iface = interfaceOrNull(type(options.uciMain) == 'object' && !exists(main, 'interface') ? 'br-lan' : main.interface);
+	let boot = bootOrNull(options.bootId);
+	let broadcastMatches = iface != null && interfaceOrNull(options.broadcast?.interface) == iface &&
+		boot != null && bootOrNull(options.broadcast?.boot_id) == boot;
+	let broadcast = freshBroadcast(broadcastMatches ? options.broadcast : null, now);
 	let observation = broadcast.complete ? { complete: true, instances: broadcast.instances } : null;
-	let iface = interfaceOrNull(main.interface);
 	let reduceEngine = type(options.broadcastState) == 'function' ? options.broadcastState : null;
 	let reduceDevice = type(options.broadcastDevice) == 'function' ? options.broadcastDevice : null;
 	let engineBroadcasting = { upnp: null, cast: null };
@@ -307,8 +321,18 @@ const buildStatus = function(options) {
 			engineBroadcasting.cast = triState(states.cast);
 		}
 	}
-	let devices = mergeConfigured(cached.devices, options.devices);
-	let previous = lastKnown({ previous: options.cached?.previous }, options.devices, options.now ?? time());
+	let scanError = stringOrNull(options.scanError, 512);
+	let scanIface = interfaceOrNull(options.cached?.interface);
+	let fresh = scanError == null && cached.scanned_at != null &&
+		now - cached.scanned_at <= DISCOVERY_LIVE_MAX_AGE &&
+		iface != null && scanIface == iface && boot != null && bootOrNull(options.cached?.boot_id) == boot;
+	let live = fresh ? filter(cached.devices, function(device) {
+		let seen = type(device) == 'object' ? integerOrNull(device.last_seen) : null;
+		return seen != null && seen > 0 && now - seen <= DISCOVERY_LIVE_MAX_AGE &&
+			seen <= now + CACHE_FUTURE_SKEW;
+	}) : [];
+	let devices = mergeConfigured(live, options.devices);
+	let previous = lastKnown(options.cached, options.devices, now);
 	for (let device in devices) {
 		let last = previous[deviceKey(device.engine, device.udn)];
 		if (!device.online && last) {
@@ -317,7 +341,7 @@ const buildStatus = function(options) {
 				device[key] = last[key];
 		}
 		let stamp = device.playback_observed_at;
-		let age = (options.now ?? time()) - (stamp ?? 0);
+		let age = now - (stamp ?? 0);
 		if (stamp == null || age > 300 || age < -CACHE_FUTURE_SKEW) {
 			device.playback_state = null;
 			device.playback_observed_at = null;
@@ -348,7 +372,7 @@ const buildStatus = function(options) {
 		scan: {
 			running: options.scanRunning === true,
 			last_scan: cached.scanned_at,
-			error: stringOrNull(options.scanError, 512)
+			error: scanError
 		},
 		// Playback has no documented upstream surface, so it is a constant
 		// unknown. It is emitted explicitly, next to broadcasting, so the page can

@@ -14,7 +14,7 @@ import { applySnapshot, createPoller, POLL_SECONDS } from './lib/polling.js';
 import { modeFromLocation } from './lib/navigation.js';
 import { buildCanonicalConfig } from './lib/config.js';
 import { interfaceOptionsFrom, interfaceValue, withInterfaceSelect } from './lib/interfaces.js';
-import { duplicateNames, mergeDevices, readState } from './lib/model.js';
+import { deviceKey, duplicateNames, groupDevices, mergeDevices, readState } from './lib/model.js';
 
 function message(error) {
   return error && error.message ? error.message : String(error);
@@ -115,7 +115,7 @@ export function App({ context }) {
   });
   const [busy, setBusy] = useState(false);
   const [logs, setLogs] = useState(null);
-  const [selectedKey, setSelectedKey] = useState(null);
+  const [selection, setSelection] = useState(null);
   const saving = useRef(false);
   const lastUpdated = useRef(null);
   const lastReply = useRef(null);
@@ -368,18 +368,10 @@ export function App({ context }) {
     () => ({ status, configured, deviceValues }),
     [status, configured, deviceValues],
   );
-  const devices = useMemo(() => {
-    const list = mergeDevices(model);
-    return liveStatus
-      ? list
-      : list.map((device) => ({
-          ...device,
-          online: null,
-          broadcasting: null,
-          playback_state: null,
-          playback_observed_at: null,
-        }));
-  }, [model, liveStatus]);
+  const { speakers, profiles } = useMemo(
+    () => groupDevices(mergeDevices(model), !!liveStatus),
+    [model, liveStatus],
+  );
   const duplicates = useMemo(() => duplicateNames(model), [model]);
 
   const mainFields = useMemo(
@@ -395,26 +387,25 @@ export function App({ context }) {
     [fields, interfaceOptions, mainValues.aircast],
   );
 
-  useEffect(() => {
-    if (!selectedKey && devices.length > 0)
-      setSelectedKey(devices[0].engine + '\n' + devices[0].udn);
-    if (selectedKey && !devices.some((device) => device.engine + '\n' + device.udn === selectedKey))
-      setSelectedKey(devices.length ? devices[0].engine + '\n' + devices[0].udn : null);
-  }, [devices, selectedKey]);
-
+  // Only a deliberate selection can open a saved profile. Without one, a
+  // new live reply takes precedence over the previous offline history.
+  const matches = (device) => deviceKey(device.engine, device.udn) === selection?.key;
   const selectedDevice =
-    devices.find((device) => device.engine + '\n' + device.udn === selectedKey) || null;
+    speakers.find(matches) || (selection?.profile && profiles.find(matches)) || speakers[0] || null;
+  const selectedKey = selectedDevice ? deviceKey(selectedDevice.engine, selectedDevice.udn) : null;
 
   const handleDeviceChange = useCallback(
     (section, field, value) => {
       if (field === '__configure__') {
         configure(value);
-        setSelectedKey(value.engine + '\n' + value.udn);
+        setSelection({ key: deviceKey(value.engine, value.udn) });
         return;
       }
+      // Typing in an automatically selected row is also a deliberate choice.
+      if (selectedKey !== selection?.key) setSelection({ key: selectedKey });
       setDevice(section, field, value);
     },
-    [configure, setDevice],
+    [configure, setDevice, selectedKey, selection],
   );
 
   const withBusy = async (task) => {
@@ -502,7 +493,8 @@ export function App({ context }) {
     <Workspace
       status={liveStatus}
       presentation={presentation}
-      devices={devices}
+      speakers={speakers}
+      profiles={profiles}
       selectedKey={selectedKey}
       selectedDevice={selectedDevice}
       deviceValues={deviceValues}
@@ -514,7 +506,7 @@ export function App({ context }) {
       busy={busy}
       conflicts={liveStatus?.conflicts || []}
       logs={logs}
-      onSelect={(key) => setSelectedKey(key)}
+      onSelect={setSelection}
       onDeviceChange={handleDeviceChange}
       onScan={runScan}
       onAction={runAction}

@@ -30,6 +30,35 @@ export function fieldValue(field, value) {
   return value == null && !field.inherit ? field.defaultValue : value;
 }
 
+// Only change the descriptor. An empty value still unsets the UCI option,
+// even when a newly discovered name or an edited global volume is visible.
+export function previewField(field, device, main, rules, _) {
+  if (field.name === 'name') {
+    const original = device.original_name?.trim();
+    return {
+      ...field,
+      placeholder: original || _('Not provided'),
+      description: original
+        ? _('Default AirPlay name') + ' · ' + original
+        : _('The speaker has not reported an original name.'),
+    };
+  }
+  if (field.name !== 'max_volume' && field.name !== 'media_volume') return field;
+  const global = main?.[field.name];
+  const valid = global != null && global !== '' && rules[field.rule](global) === true;
+  const placeholder = valid ? String(global) : _('Not provided');
+  return {
+    ...field,
+    placeholder,
+    description:
+      _('Leave empty to inherit the global setting.') +
+      ' ' +
+      _('Global value') +
+      ' · ' +
+      placeholder,
+  };
+}
+
 export function createFields(t) {
   const _ =
     typeof t === 'function'

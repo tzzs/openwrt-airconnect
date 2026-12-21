@@ -61,12 +61,28 @@ function rootPrefix() {
 }
 
 const ROOT = rootPrefix();
+function readBootId() {
+	// procfs advertises a zero size, so read the fixed kernel file with a cap
+	// rather than using readText's regular-file size check.
+	let file = fs.open(ROOT + '/proc/sys/kernel/random/boot_id', 'r');
+	if (!file) return null;
+	let value = null;
+	try {
+		value = file.read(64);
+	}
+	catch (error) {
+		value = null;
+	}
+	file.close();
+	return type(value) == 'string' ? trim(value) : null;
+}
+
+const BOOT_ID = readBootId();
 const STATE_DIR = ROOT + '/var/lib/airconnect-manager';
 const CACHE_FILE = STATE_DIR + '/devices.json';
 // The mDNS observation is kept in its own file: it expires on a minutes scale
-// while a discovery snapshot lives for a day, and mixing the two lifetimes into
-// one file would either make a speaker "go away" every five minutes or make a
-// stopped engine look like it is still broadcasting. A separate file also keeps
+// while discovery also retains display-only history. One is not proof of the
+// other: the engine may advertise even when the speaker is absent. A separate file keeps
 // a failed broadcast scan from touching the discovery snapshot at all.
 const BROADCAST_FILE = STATE_DIR + '/broadcast.json';
 const LOCK_FILE = STATE_DIR + '/scan.lock';
@@ -337,6 +353,8 @@ function writeCache(patch) {
 	let next = {
 		scanned_at: exists(patch, 'scanned_at') ? patch.scanned_at :
 			(type(current.scanned_at) == 'int' ? current.scanned_at : null),
+		interface: exists(patch, 'interface') ? patch.interface : current.interface,
+		boot_id: exists(patch, 'boot_id') ? patch.boot_id : current.boot_id,
 		previous: patch.previous ?? current.previous ?? [],
 		devices: exists(patch, 'devices') ? patch.devices :
 			(type(current.devices) == 'array' ? current.devices : []),
@@ -445,9 +463,9 @@ function interfaceAddress(connection, iface) {
 // and never by status. The shape is deliberately flat so a hand-edited file
 // cannot express anything the module would not: complete is the only field that
 // turns an observation into a measurement, and instances is the raw parsed list.
-function writeBroadcast(observation) {
+function writeBroadcast(observation, iface) {
 	let next = {
-		scanned_at: time(),
+		scanned_at: time(), interface: iface, boot_id: BOOT_ID,
 		complete: observation != null && observation.complete === true,
 		reason: observation != null && type(observation.reason) == 'string'
 			? substr(cleanText(observation.reason, 128), 0, 128) : null,
@@ -486,19 +504,22 @@ function scanRenderers(normalized) {
 		}
 	}
 	let previous = lastKnown(readCache(), normalized.devices, time());
-	writeCache({ scanned_at: time(), devices: devices, previous: values(previous), error: null });
+	writeCache({
+		scanned_at: time(), interface: normalized.main.interface, boot_id: BOOT_ID,
+		devices: devices, previous: values(previous), error: null
+	});
 }
 
 function observeBroadcast(iface, background) {
 	try {
 		let address = interfaceAddress(ubusConnect(), iface);
 		let result = broadcast.scan(address, iface);
-		if (!background || !scanRunning()) writeBroadcast(result);
+		if (!background || !scanRunning()) writeBroadcast(result, iface);
 	}
 	catch (error) {
 		if (background && scanRunning()) return;
 		let reason = cleanText(messageOf(error), MAX_TEXT);
-		writeBroadcast({ complete: false, reason: reason == '' ? 'broadcast scan failed' : reason });
+		writeBroadcast({ complete: false, reason: reason == '' ? 'broadcast scan failed' : reason }, iface);
 	}
 }
 
@@ -570,6 +591,7 @@ function status() {
 			uciMain: raw.main,
 			devices: raw.devices,
 			cached: cached,
+			bootId: BOOT_ID,
 			// The observation is read from disk and never produced here: status
 			// does not open a socket, and a missing or corrupt file degrades to
 			// unknown through freshBroadcast.

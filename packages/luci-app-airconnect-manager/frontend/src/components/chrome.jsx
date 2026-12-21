@@ -43,8 +43,11 @@ export function PageChrome({
   subtitle,
 }) {
   const services = (status && status.services) || {};
-  const running =
-    (services.upnp && services.upnp.running) || (services.cast && services.cast.running);
+  const engines = [services.upnp, services.cast];
+  const running = engines.some((service) => service?.running === true);
+  const stopped = engines.every(
+    (service) => service?.running === false || service?.enabled === false,
+  );
 
   return (
     <div className="ac-chrome">
@@ -54,7 +57,7 @@ export function PageChrome({
             <Activity />
           </div>
           <div>
-            <strong>AirBridge · 隔空音箱</strong>
+            <strong>AirBridge</strong>
             <span>{t('AirPlay bridge')}</span>
           </div>
         </div>
@@ -66,7 +69,7 @@ export function PageChrome({
             aria-live="polite"
           >
             <span className="ac-service-indicator-dot" />
-            {!status ? t('Unknown') : running ? t('Service running') : t('Service stopped')}
+            {running ? t('Service running') : stopped ? t('Service stopped') : t('Unknown')}
           </span>
           {saveState ? (
             <span

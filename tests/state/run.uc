@@ -14,6 +14,9 @@ import {
 	ensureDir, writeAtomic, readTail, commandTail, readText, readJson, pathExists
 } from '../../packages/airconnect-manager/files/usr/share/airconnect-manager/files.uc';
 
+const BOOT_ID = '00000000-0000-0000-0000-000000000001';
+const OTHER_BOOT = '00000000-0000-0000-0000-000000000002';
+
 let passed = 0;
 let failed = 0;
 
@@ -55,10 +58,11 @@ function test(label, callback) {
 
 test('only successful fresh UPnP checks have a control response time', () => {
 	function measured(ms, age, online) {
-		return buildStatus({ now: 2000, cached: { scanned_at: 2000 - age, devices: [{
-			engine: 'upnp', udn: 'uuid:meter', online, playback_state: false,
-			playback_observed_at: 2000 - age, control_ms: ms
-		}] }}).devices[0].control_ms;
+		return buildStatus({ now: 2000, bootId: BOOT_ID, uciMain: {}, devices: [{ engine: 'upnp', udn: 'uuid:meter' }],
+			cached: { scanned_at: 2000 - age, interface: 'br-lan', boot_id: BOOT_ID, devices: [{
+				engine: 'upnp', udn: 'uuid:meter', online, last_seen: 2000 - age, playback_state: false,
+				playback_observed_at: 2000 - age, control_ms: ms
+			}] }}).devices[0].control_ms;
 	}
 	assert(measured(12, 1, true) === 12);
 	assert(measured(0, 1, true) === 0);
@@ -320,7 +324,8 @@ test('disabled is false, and enabled only accepts the spellings config.uc accept
 
 test('online UPnP devices preserve measured playback and endpoint while offline devices stay unknown', () => {
 	let status = buildStatus({
-		cached: { scanned_at: 1700000000, devices: [
+		bootId: BOOT_ID, uciMain: {},
+		cached: { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [
 			{ ...discovered('upnp', 'uuid:playing'), control_url: 'http://192.168.20.10:1400/control', playback_state: true, playback_observed_at: 1700000000 },
 			{ ...discovered('upnp', 'uuid:unknown'), playback_state: null, playback_observed_at: null }
 		] },
@@ -335,8 +340,9 @@ test('online UPnP devices preserve measured playback and endpoint while offline 
 test('devices merge the cache with configured UCI speakers', () => {
 	let status = buildStatus({
 		uciMain: { enabled: '1', airupnp: '1' },
+		bootId: BOOT_ID,
 		devices: [configured('upnp', 'uuid:demo-seen', { name: 'Seen' }), configured('upnp', 'uuid:demo-gone', { name: 'Gone' })],
-		cached: { scanned_at: 1700000000, devices: [discovered('upnp', 'uuid:demo-seen')] },
+		cached: { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [discovered('upnp', 'uuid:demo-seen')] },
 		serviceState: { upnp: true, cast: false },
 		now: 1700000100
 	});
@@ -356,9 +362,39 @@ test('a stale cache contributes no devices and no last_scan', () => {
 	assert(status.scan.last_scan === null, 'a stale scan must not be reported as last_scan');
 });
 
+test('expired, failed and other-interface scans retain profiles but clear live evidence', () => {
+	let a = discovered('upnp', 'uuid:configured', { control_url: 'http://192.168.20.10:1400/control',
+		playback_state: true, playback_observed_at: 1700000000, control_ms: 12 });
+	let unknown = discovered('upnp', 'uuid:not-configured');
+	let cache = { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [a, unknown] };
+	for (let scenario in [
+		{ now: 1700000301, iface: 'br-lan' },
+		{ now: 1700000001, iface: 'br-guest' },
+		{ now: 1700000001, iface: 'br-lan', error: 'discovery failed' },
+		{ now: 1700000001, iface: 'br-lan', boot: OTHER_BOOT },
+		{ now: 1700000001, iface: 'br-lan', patch: { interface: null } },
+		{ now: 1700000001, iface: 'br-lan', patch: { boot_id: null } }
+	]) {
+		let status = buildStatus({ now: scenario.now, bootId: scenario.boot ?? BOOT_ID, cached: { ...cache, ...(scenario.patch ?? {}) }, uciMain: { interface: scenario.iface },
+			scanError: scenario.error, devices: [configured('upnp', 'uuid:configured')] });
+		assert(keysOf(status.devices)[0] == 'upnp/uuid:configured' && length(status.devices) == 1);
+		let device = status.devices[0];
+		assert(!device.online && device.configured);
+		assert(device.address == null && device.control_url == null && device.playback_state == null && device.control_ms == null);
+		assert(device.original_name == 'Demo Speaker' && device.last_seen == a.last_seen && device.last_address == a.address);
+	}
+});
+
+test('an untimestamped responder is not live even in a fresh snapshot', () => {
+	let status = buildStatus({ now: 1700000000, bootId: BOOT_ID, uciMain: {}, cached: { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [
+		discovered('upnp', 'uuid:undated', { last_seen: null }), null, 'malformed'
+	] } });
+	assert(length(status.devices) == 0);
+});
+
 test('scan state is passed through: running flag, error and last scan', () => {
 	let status = buildStatus({
-		cached: { scanned_at: 1700000000, devices: [], error: 'Discovery timed out' },
+		cached: { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [], error: 'Discovery timed out' },
 		scanRunning: true,
 		scanError: 'Discovery timed out',
 		now: 1700000100
@@ -420,7 +456,7 @@ function fakeBroadcast(known, matches) {
 }
 
 function observed(extra) {
-	let result = { scanned_at: 1700000000, complete: true, instances: [] };
+	let result = { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, complete: true, instances: [] };
 	for (let key in extra ?? {})
 		result[key] = extra[key];
 	return result;
@@ -430,7 +466,7 @@ test('device broadcasting is keyed by both UDN and engine', () => {
 	let status = buildStatus({
 		uciMain: { interface: 'br-lan' },
 		devices: [configured('upnp', 'uuid:same'), configured('cast', 'uuid:same')],
-		broadcast: observed(), now: 1700000100,
+		bootId: BOOT_ID, broadcast: observed(), now: 1700000100,
 		broadcastDevice: (observation, iface, udn, engine) => engine == 'upnp'
 	});
 	assert(status.devices[0].broadcasting === true && status.devices[1].broadcasting === false, 'wrong engine observation');
@@ -441,9 +477,9 @@ test('a running engine and a discovered speaker do not imply broadcasting', () =
 	// procd says the engine runs. Without an observation the answer must be null.
 	let status = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1', aircast: '1' },
-		serviceState: { upnp: true, cast: true },
+		serviceState: { upnp: true, cast: true }, bootId: BOOT_ID,
 		devices: [configured('upnp', 'uuid:demo-1')],
-		cached: { scanned_at: 1700000000, devices: [discovered('upnp', 'uuid:demo-1')] },
+		cached: { scanned_at: 1700000000, interface: 'br-lan', boot_id: BOOT_ID, devices: [discovered('upnp', 'uuid:demo-1')] },
 		now: 1700000100
 	});
 	assert(status.services.upnp.running === true, 'the engine is running');
@@ -458,7 +494,7 @@ test('broadcasting is reported from the observation, independently of running', 
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1', aircast: '1' },
 		serviceState: { upnp: false, cast: false },
 		devices: [configured('upnp', 'uuid:demo-1')],
-		broadcast: observed(),
+		bootId: BOOT_ID, broadcast: observed(),
 		broadcastState: reduce.engine,
 		broadcastDevice: reduce.device,
 		now: 1700000100
@@ -477,7 +513,7 @@ test('a completed scan with no match is false, not unknown', () => {
 	let status = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
 		devices: [configured('upnp', 'uuid:demo-1')],
-		broadcast: observed(),
+		bootId: BOOT_ID, broadcast: observed(),
 		broadcastState: reduce.engine,
 		broadcastDevice: reduce.device,
 		now: 1700000100
@@ -492,7 +528,7 @@ test('a failed scan is unknown, never false', () => {
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
 		devices: [configured('upnp', 'uuid:demo-1')],
 		// complete:false is how the worker records a failure or a timeout.
-		broadcast: { scanned_at: 1700000000, complete: false, reason: 'no reply' },
+		bootId: BOOT_ID, broadcast: observed({ complete: false, reason: 'no reply' }),
 		broadcastState: reduce.engine,
 		broadcastDevice: reduce.device,
 		now: 1700000100
@@ -508,14 +544,14 @@ test('a stale broadcast observation expires to unknown', () => {
 	let fresh = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
 		devices: [configured('upnp', 'uuid:demo-1')],
-		broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
+		bootId: BOOT_ID, broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
 		now: 1700000000 + 299
 	});
 	assert(fresh.services.upnp.broadcasting === true, '299 seconds is still current');
 	let stale = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
 		devices: [configured('upnp', 'uuid:demo-1')],
-		broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
+		bootId: BOOT_ID, broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
 		now: 1700000000 + 301
 	});
 	assert(stale.services.upnp.broadcasting === null, 'a stale observation must expire to unknown');
@@ -523,11 +559,20 @@ test('a stale broadcast observation expires to unknown', () => {
 	assert(stale.broadcast.observed_at === null, 'an expired observation reports no timestamp');
 });
 
+test('broadcast evidence from a different boot or interface remains unknown', () => {
+	for (let snapshot in [observed({ boot_id: OTHER_BOOT }), observed({ interface: 'br-guest' }),
+		observed({ boot_id: null, interface: null })]) {
+		let status = buildStatus({ uciMain: {}, bootId: BOOT_ID, broadcast: snapshot,
+			now: 1700000001, broadcastState: fakeBroadcast(true, { upnp: true }).engine });
+		assert(status.services.upnp.broadcasting === null && status.broadcast.observed_at === null);
+	}
+});
+
 test('a broadcast observation stamped in the future is discarded', () => {
 	let reduce = fakeBroadcast(true, { upnp: true, cast: false });
 	let status = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
-		broadcast: observed(), broadcastState: reduce.engine,
+		bootId: BOOT_ID, broadcast: observed(), broadcastState: reduce.engine,
 		now: 1700000000 - 61
 	});
 	assert(status.services.upnp.broadcasting === null, 'a future stamp must not be trusted');
@@ -537,7 +582,7 @@ test('broadcasting and playback never imply one another', () => {
 	let reduce = fakeBroadcast(true, { upnp: true, cast: true });
 	let broadcasting = buildStatus({
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1', aircast: '1' },
-		broadcast: observed(), broadcastState: reduce.engine,
+		bootId: BOOT_ID, broadcast: observed(), broadcastState: reduce.engine,
 		now: 1700000100
 	});
 	// Both engines advertise, yet playback stays a constant unknown: an
@@ -557,7 +602,7 @@ test('a device with an invalid UDN cannot become a broadcasting true', () => {
 		uciMain: { enabled: '1', interface: 'br-lan', airupnp: '1' },
 		// Both are dropped by mergeConfigured, so neither can carry a state.
 		devices: [configured('upnp', ''), configured('upnp', null)],
-		broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
+		bootId: BOOT_ID, broadcast: observed(), broadcastState: reduce.engine, broadcastDevice: reduce.device,
 		now: 1700000100
 	});
 	deepEqual(status.devices, []);

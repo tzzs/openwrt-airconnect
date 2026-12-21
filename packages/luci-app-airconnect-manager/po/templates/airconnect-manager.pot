@@ -45,10 +45,6 @@ msgstr ""
 msgid "AirBridge health overview"
 msgstr ""
 
-#: frontend/src/lib/i18n.js
-msgid "AirBridge · 隔空音箱"
-msgstr ""
-
 #: frontend/src/lib/presentation.js
 msgid "AirPlay"
 msgstr ""
@@ -78,11 +74,11 @@ msgid "AirPlay name"
 msgstr ""
 
 #: frontend/src/components/device.jsx
-msgid "AirPlay name override is active."
+msgid "AirPlay name configured."
 msgstr ""
 
 #: frontend/src/lib/signal.js
-msgid "AirPlay was not confirmed. Run diagnostics again to request a fresh announcement. Check the service log if it persists."
+msgid "AirPlay was not confirmed. Run diagnostics again to recheck the broadcast. Check the service log if it persists."
 msgstr ""
 
 #: frontend/src/components/service-panel.jsx
@@ -123,10 +119,6 @@ msgstr ""
 msgid "Audio format"
 msgstr ""
 
-#: frontend/src/components/signal.jsx
-msgid "Automatic"
-msgstr ""
-
 #: frontend/src/components/chrome.jsx
 msgid "Back to devices"
 msgstr ""
@@ -162,8 +154,11 @@ msgstr ""
 
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Check AirPlay broadcast"
+msgstr ""
+
+#: frontend/src/lib/signal.js
+msgid "Check the Cast engine’s AirPlay broadcast. Speaker discovery runs separately."
 msgstr ""
 
 #: frontend/src/lib/signal.js
@@ -172,7 +167,6 @@ msgstr ""
 
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Checking broadcast"
 msgstr ""
 
@@ -196,7 +190,6 @@ msgstr ""
 msgid "Choose which bridge engines are available on this router."
 msgstr ""
 
-#: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Chromecast"
@@ -260,11 +253,15 @@ msgid "Configure speaker"
 msgstr ""
 
 #: frontend/src/components/signal.jsx
+msgid "Configured playback buffer"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
 msgid "Connection diagnostics"
 msgstr ""
 
 #: frontend/src/components/signal.jsx
-msgid "Control response"
+msgid "Control request round trip"
 msgstr ""
 
 #: frontend/src/App.jsx
@@ -290,6 +287,10 @@ msgstr ""
 
 #: frontend/src/lib/i18n.js
 msgid "Dark"
+msgstr ""
+
+#: frontend/src/lib/fields.js
+msgid "Default AirPlay name"
 msgstr ""
 
 #: frontend/src/lib/fields.js
@@ -324,6 +325,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
+#: frontend/src/components/rail.jsx
 #: frontend/src/lib/presentation.js
 msgid "Discovered"
 msgstr ""
@@ -383,6 +385,14 @@ msgstr ""
 msgid "Enable the service and an engine in Global settings first."
 msgstr ""
 
+#: frontend/src/components/signal.jsx
+msgid "End-to-end audio delay"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Engine AirPlay broadcast"
+msgstr ""
+
 #: frontend/src/components/service-panel.jsx
 msgid "Engines"
 msgstr ""
@@ -425,6 +435,10 @@ msgstr ""
 
 #: frontend/src/components/workspace.jsx
 msgid "Global settings"
+msgstr ""
+
+#: frontend/src/lib/fields.js
+msgid "Global value"
 msgstr ""
 
 #: frontend/src/components/signal.jsx
@@ -476,6 +490,7 @@ msgstr ""
 msgid "Last IP address"
 msgstr ""
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Last broadcast check"
 msgstr ""
@@ -484,11 +499,12 @@ msgstr ""
 msgid "Last check error"
 msgstr ""
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 msgid "Last device playback observation"
 msgstr ""
 
 #: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 msgid "Last discovered"
 msgstr ""
 
@@ -512,6 +528,7 @@ msgstr ""
 msgid "Leave empty to inherit the global UPnP limit."
 msgstr ""
 
+#: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
@@ -588,8 +605,8 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: frontend/src/lib/signal.js
-msgid "No DLNA reply. Check speaker power, Wi-Fi and client isolation. Scan again after reconnecting."
+#: frontend/src/components/device.jsx
+msgid "No discovery record for this configuration."
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -598,6 +615,11 @@ msgstr ""
 
 #: frontend/src/components/service-panel.jsx
 msgid "No log entries."
+msgstr ""
+
+#: frontend/src/lib/signal.js
+#: frontend/src/lib/signal.js
+msgid "No recent DLNA reply. Check power and Wi-Fi, then scan again."
 msgstr ""
 
 #: frontend/src/lib/presentation.js
@@ -610,6 +632,10 @@ msgstr ""
 
 #: frontend/src/components/rail.jsx
 msgid "No speaker matches this search."
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "No speaker selected"
 msgstr ""
 
 #: frontend/src/components/rail.jsx
@@ -628,12 +654,19 @@ msgstr ""
 msgid "Not currently discovered"
 msgstr ""
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
+#: frontend/src/components/signal.jsx
+msgid "Not measured"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Not playing"
 msgstr ""
 
 #: frontend/src/components/device.jsx
+#: frontend/src/lib/fields.js
+#: frontend/src/lib/fields.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
@@ -647,6 +680,11 @@ msgstr ""
 #: frontend/src/components/signal.jsx
 #: frontend/src/lib/fields.js
 msgid "Off (0)"
+msgstr ""
+
+#: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+msgid "Offline"
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -675,11 +713,10 @@ msgid "Playback"
 msgstr ""
 
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/signal.jsx
 msgid "Playback buffer"
 msgstr ""
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Playing"
 msgstr ""
@@ -694,6 +731,10 @@ msgstr ""
 
 #: frontend/src/lib/i18n.js
 msgid "Rail menu"
+msgstr ""
+
+#: frontend/src/components/signal.jsx
+msgid "Reading playback state, including router processing."
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -753,6 +794,7 @@ msgid "Run diagnostics"
 msgstr ""
 
 #: frontend/src/lib/signal.js
+#: frontend/src/lib/signal.js
 msgid "Run diagnostics to check discovery and AirPlay on this interface."
 msgstr ""
 
@@ -766,6 +808,11 @@ msgstr ""
 
 #: frontend/src/components/chrome.jsx
 msgid "Save and apply"
+msgstr ""
+
+#: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+msgid "Saved configuration"
 msgstr ""
 
 #: frontend/src/App.jsx
@@ -787,7 +834,6 @@ msgstr ""
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Scanning speakers"
 msgstr ""
 
@@ -851,6 +897,7 @@ msgid "Set the AirPlay name and volume for each speaker."
 msgstr ""
 
 #: frontend/src/components/device.jsx
+#: frontend/src/components/device.jsx
 msgid "Set up this speaker"
 msgstr ""
 
@@ -880,7 +927,11 @@ msgstr ""
 msgid "Start a discovery scan to see compatible UPnP and Chromecast speakers. They will appear here with a separate profile for each receiver."
 msgstr ""
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/components/signal.jsx
+msgid "Start and pause require a separate acoustic test."
+msgstr ""
+
+#: frontend/src/lib/i18n.js
 msgid "Start discovery"
 msgstr ""
 
@@ -941,11 +992,12 @@ msgid "The settings you are most likely to change."
 msgstr ""
 
 #: frontend/src/components/device.jsx
-msgid "This speaker is discovered"
+#: frontend/src/lib/fields.js
+msgid "The speaker has not reported an original name."
 msgstr ""
 
-#: frontend/src/components/signal.jsx
-msgid "Time to read the speaker state, including router overhead. Audio delay is not measured."
+#: frontend/src/components/device.jsx
+msgid "This speaker is discovered"
 msgstr ""
 
 #: frontend/src/lib/i18n.js
@@ -956,7 +1008,6 @@ msgstr ""
 msgid "UPnP"
 msgstr ""
 
-#: frontend/src/components/rail.jsx
 #: frontend/src/lib/presentation.js
 msgid "UPnP / DLNA"
 msgstr ""
@@ -981,9 +1032,20 @@ msgstr ""
 msgid "UPnP volume limit"
 msgstr ""
 
-#: frontend/src/components/chrome.jsx
 #: frontend/src/components/device.jsx
 #: frontend/src/components/rail.jsx
+msgid "Undiscovered"
+msgstr ""
+
+#: frontend/src/components/rail.jsx
+msgid "Undiscovered configured devices"
+msgstr ""
+
+#: frontend/src/components/chrome.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
@@ -993,11 +1055,6 @@ msgstr ""
 
 #: frontend/src/lib/presentation.js
 msgid "Unknown — the engines expose no documented playback status, so this is never inferred from the broadcast state."
-msgstr ""
-
-#: frontend/src/components/device.jsx
-#: frontend/src/components/rail.jsx
-msgid "Unnamed speaker"
 msgstr ""
 
 #: frontend/src/App.jsx
