@@ -8,7 +8,9 @@ export default {
   // LuCI and Argon already ship a global reset. Tailwind's preflight would
   // re-reset the sidebar, the header and every `cbi-*` widget, so it stays off
   // and `src/styles.css` carries a scoped box-sizing/border reset instead.
-  corePlugins: { preflight: false },
+  // Tailwind's container component ignores the utility scope and would
+  // otherwise cap the width of LuCI's own .container on every page.
+  corePlugins: { preflight: false, container: false },
   // Scope every generated utility to the app root and let it win over Argon's
   // Bootstrap-derived utilities (`.hidden`, `.block`, ...) that share names.
   // `.ac-portal` is the second scope: Radix portals the drawer and the select

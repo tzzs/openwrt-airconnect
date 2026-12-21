@@ -14,7 +14,7 @@ AirBridge uses an independent Git history and is not developed as a fork of `sbw
 
 ## Naming
 
-The product is **AirBridge** (隔空音箱 in Chinese). The internal identifiers intentionally keep their historical `airconnect` spelling: the UCI configuration is still named `airconnect-manager` and the rpcd object is still `airconnect.manager`. This lets devices that already have the previous packages installed upgrade in place without losing settings; those names are compatibility identifiers, not a missed rename.
+The product is **AirBridge**. The internal identifiers intentionally keep their historical `airconnect` spelling: the UCI configuration is still named `airconnect-manager` and the rpcd object is still `airconnect.manager`. This lets devices that already have the previous packages installed upgrade in place without losing settings; those names are compatibility identifiers, not a missed rename.
 
 ## Current Status
 

@@ -12,7 +12,7 @@ PKG_VERSION:=0.3.2
 # x-release-please-end
 PKG_RELEASE:=1
 
-LUCI_TITLE:=AirBridge · 隔空音箱
+LUCI_TITLE:=AirBridge
 LUCI_DEPENDS:=+airconnect-manager +luci-base
 LUCI_PKGARCH:=all
 # Vite already minifies app.css. CssTidy strips @container conditions

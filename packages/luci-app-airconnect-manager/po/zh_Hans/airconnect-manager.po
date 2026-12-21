@@ -45,15 +45,11 @@ msgstr "高级设置"
 
 #: frontend/src/lib/i18n.js
 msgid "AirBridge"
-msgstr "隔空音箱"
+msgstr "AirBridge"
 
 #: frontend/src/lib/i18n.js
 msgid "AirBridge health overview"
-msgstr "隔空音箱健康概览"
-
-#: frontend/src/lib/i18n.js
-msgid "AirBridge · 隔空音箱"
-msgstr "AirBridge · 隔空音箱"
+msgstr "AirBridge 健康概览"
 
 #: frontend/src/lib/presentation.js
 msgid "AirPlay"
@@ -84,12 +80,12 @@ msgid "AirPlay name"
 msgstr "AirPlay 名称"
 
 #: frontend/src/components/device.jsx
-msgid "AirPlay name override is active."
-msgstr "AirPlay 名称覆盖已启用。"
+msgid "AirPlay name configured."
+msgstr "已配置 AirPlay 名称。"
 
 #: frontend/src/lib/signal.js
-msgid "AirPlay was not confirmed. Run diagnostics again to request a fresh announcement. Check the service log if it persists."
-msgstr "未确认 AirPlay 广播。重新诊断可请求引擎再次广播，若仍无响应，请查看服务日志。"
+msgid "AirPlay was not confirmed. Run diagnostics again to recheck the broadcast. Check the service log if it persists."
+msgstr "未确认 AirPlay 广播。请重新诊断以复查广播，若仍未检测到，请查看服务日志。"
 
 #: frontend/src/components/service-panel.jsx
 msgid "Another AirConnect instance was detected."
@@ -129,10 +125,6 @@ msgstr "音频默认值"
 msgid "Audio format"
 msgstr "音频格式"
 
-#: frontend/src/components/signal.jsx
-msgid "Automatic"
-msgstr "自动"
-
 #: frontend/src/components/chrome.jsx
 msgid "Back to devices"
 msgstr "返回设备"
@@ -168,9 +160,12 @@ msgstr "保存并应用后更改才会生效。应用配置时 AirPlay 会短暂
 
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Check AirPlay broadcast"
 msgstr "检查 AirPlay 广播"
+
+#: frontend/src/lib/signal.js
+msgid "Check the Cast engine’s AirPlay broadcast. Speaker discovery runs separately."
+msgstr "可检查 Cast 引擎的 AirPlay 广播。音箱由 Cast 引擎单独发现。"
 
 #: frontend/src/lib/signal.js
 msgid "Check the bridge, engine and speaker switches, then save and apply."
@@ -178,7 +173,6 @@ msgstr "请检查桥接、引擎与音箱开关，然后保存并应用。"
 
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Checking broadcast"
 msgstr "正在检查广播"
 
@@ -202,7 +196,6 @@ msgstr "选择关闭（0）或开启（1）。"
 msgid "Choose which bridge engines are available on this router."
 msgstr "选择此路由器上可用的桥接引擎。"
 
-#: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Chromecast"
@@ -266,12 +259,16 @@ msgid "Configure speaker"
 msgstr "配置音箱"
 
 #: frontend/src/components/signal.jsx
+msgid "Configured playback buffer"
+msgstr "播放缓冲配置"
+
+#: frontend/src/components/signal.jsx
 msgid "Connection diagnostics"
 msgstr "连接诊断"
 
 #: frontend/src/components/signal.jsx
-msgid "Control response"
-msgstr "控制响应"
+msgid "Control request round trip"
+msgstr "控制请求往返耗时"
 
 #: frontend/src/App.jsx
 msgid "Could not load settings. "
@@ -297,6 +294,10 @@ msgstr "DLNA 音箱"
 #: frontend/src/lib/i18n.js
 msgid "Dark"
 msgstr "深色"
+
+#: frontend/src/lib/fields.js
+msgid "Default AirPlay name"
+msgstr "默认 AirPlay 名称"
 
 #: frontend/src/lib/fields.js
 msgid "Default maximum volume, from 1 to 100."
@@ -330,6 +331,7 @@ msgstr "诊断"
 msgid "Disabled"
 msgstr "已禁用"
 
+#: frontend/src/components/rail.jsx
 #: frontend/src/lib/presentation.js
 msgid "Discovered"
 msgstr "已发现"
@@ -389,6 +391,14 @@ msgstr "启用桥接"
 msgid "Enable the service and an engine in Global settings first."
 msgstr "请先在全局设置中启用服务和至少一个引擎。"
 
+#: frontend/src/components/signal.jsx
+msgid "End-to-end audio delay"
+msgstr "音频端到端延迟"
+
+#: frontend/src/components/signal.jsx
+msgid "Engine AirPlay broadcast"
+msgstr "引擎的 AirPlay 广播"
+
 #: frontend/src/components/service-panel.jsx
 msgid "Engines"
 msgstr "引擎"
@@ -432,6 +442,10 @@ msgstr "除非音箱有单独覆盖值，否则使用全局默认值。"
 #: frontend/src/components/workspace.jsx
 msgid "Global settings"
 msgstr "全局设置"
+
+#: frontend/src/lib/fields.js
+msgid "Global value"
+msgstr "全局值"
 
 #: frontend/src/components/signal.jsx
 msgid "HTTP silence"
@@ -482,6 +496,7 @@ msgstr "局域网接口"
 msgid "Last IP address"
 msgstr "上次 IP 地址"
 
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Last broadcast check"
 msgstr "上次广播检测"
@@ -490,11 +505,12 @@ msgstr "上次广播检测"
 msgid "Last check error"
 msgstr "上次检测错误"
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 msgid "Last device playback observation"
 msgstr "最近一次设备播放检测"
 
 #: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 msgid "Last discovered"
 msgstr "最后发现时间"
 
@@ -518,6 +534,7 @@ msgstr "留空以继承全局 Chromecast 音量。"
 msgid "Leave empty to inherit the global UPnP limit."
 msgstr "留空以继承全局 UPnP 音量上限。"
 
+#: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
 #: frontend/src/lib/fields.js
@@ -594,9 +611,9 @@ msgstr "网络与发现"
 msgid "No"
 msgstr "否"
 
-#: frontend/src/lib/signal.js
-msgid "No DLNA reply. Check speaker power, Wi-Fi and client isolation. Scan again after reconnecting."
-msgstr "未收到音箱的 DLNA 回复。请检查电源、Wi-Fi 和客户端隔离设置，重新连网后再扫描。"
+#: frontend/src/components/device.jsx
+msgid "No discovery record for this configuration."
+msgstr "这项配置没有对应的设备发现记录。"
 
 #: frontend/src/lib/i18n.js
 msgid "No engine"
@@ -605,6 +622,11 @@ msgstr "无引擎"
 #: frontend/src/components/service-panel.jsx
 msgid "No log entries."
 msgstr "没有日志条目。"
+
+#: frontend/src/lib/signal.js
+#: frontend/src/lib/signal.js
+msgid "No recent DLNA reply. Check power and Wi-Fi, then scan again."
+msgstr "近期没有收到 DLNA 回复，请检查音箱电源和 Wi-Fi，再重新扫描。"
 
 #: frontend/src/lib/presentation.js
 msgid "No scan has been completed."
@@ -617,6 +639,10 @@ msgstr "没有可用的设置"
 #: frontend/src/components/rail.jsx
 msgid "No speaker matches this search."
 msgstr "没有匹配此搜索的音箱。"
+
+#: frontend/src/components/signal.jsx
+msgid "No speaker selected"
+msgstr "未选择音箱"
 
 #: frontend/src/components/rail.jsx
 msgid "No speakers discovered yet."
@@ -634,12 +660,19 @@ msgstr "未广播"
 msgid "Not currently discovered"
 msgstr "当前未发现"
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
+#: frontend/src/components/signal.jsx
+msgid "Not measured"
+msgstr "未测量"
+
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Not playing"
 msgstr "未播放"
 
 #: frontend/src/components/device.jsx
+#: frontend/src/lib/fields.js
+#: frontend/src/lib/fields.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
@@ -654,6 +687,11 @@ msgstr "未保存 — 请检查设置"
 #: frontend/src/lib/fields.js
 msgid "Off (0)"
 msgstr "关闭（0）"
+
+#: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+msgid "Offline"
+msgstr "离线"
 
 #: frontend/src/lib/i18n.js
 msgid "Older log lines were omitted."
@@ -681,11 +719,10 @@ msgid "Playback"
 msgstr "播放"
 
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/signal.jsx
 msgid "Playback buffer"
 msgstr "播放缓冲"
 
-#: frontend/src/components/device.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 msgid "Playing"
 msgstr "播放中"
@@ -701,6 +738,10 @@ msgstr "依次填写 RTP 缓冲和 HTTP 前置静音，单位为毫秒。低延�
 #: frontend/src/lib/i18n.js
 msgid "Rail menu"
 msgstr "列表菜单"
+
+#: frontend/src/components/signal.jsx
+msgid "Reading playback state, including router processing."
+msgstr "读取播放状态的耗时，包含路由器处理时间。"
 
 #: frontend/src/lib/i18n.js
 msgid "Ready to discover"
@@ -759,6 +800,7 @@ msgid "Run diagnostics"
 msgstr "开始诊断"
 
 #: frontend/src/lib/signal.js
+#: frontend/src/lib/signal.js
 msgid "Run diagnostics to check discovery and AirPlay on this interface."
 msgstr "开始诊断可检查当前接口的音箱发现和 AirPlay 广播。"
 
@@ -773,6 +815,11 @@ msgstr "保存"
 #: frontend/src/components/chrome.jsx
 msgid "Save and apply"
 msgstr "保存并应用"
+
+#: frontend/src/components/device.jsx
+#: frontend/src/components/rail.jsx
+msgid "Saved configuration"
+msgstr "已保存的配置"
 
 #: frontend/src/App.jsx
 msgid "Saved; pending apply"
@@ -793,7 +840,6 @@ msgstr "扫描音箱"
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/rail.jsx
 #: frontend/src/components/signal.jsx
-#: frontend/src/components/workspace.jsx
 msgid "Scanning speakers"
 msgstr "正在扫描音箱"
 
@@ -857,6 +903,7 @@ msgid "Set the AirPlay name and volume for each speaker."
 msgstr "为每个音箱设置 AirPlay 名称和音量。"
 
 #: frontend/src/components/device.jsx
+#: frontend/src/components/device.jsx
 msgid "Set up this speaker"
 msgstr "设置此音箱"
 
@@ -886,7 +933,11 @@ msgstr "启动"
 msgid "Start a discovery scan to see compatible UPnP and Chromecast speakers. They will appear here with a separate profile for each receiver."
 msgstr "开始发现扫描以查找兼容的 UPnP 和 Chromecast 音箱。每个接收器都会以独立配置显示在这里。"
 
-#: frontend/src/components/workspace.jsx
+#: frontend/src/components/signal.jsx
+msgid "Start and pause require a separate acoustic test."
+msgstr "从操作到实际出声或停声，需单独收音测量。"
+
+#: frontend/src/lib/i18n.js
 msgid "Start discovery"
 msgstr "开始发现"
 
@@ -947,12 +998,13 @@ msgid "The settings you are most likely to change."
 msgstr "最常修改的设置。"
 
 #: frontend/src/components/device.jsx
+#: frontend/src/lib/fields.js
+msgid "The speaker has not reported an original name."
+msgstr "音箱未提供原始名称。"
+
+#: frontend/src/components/device.jsx
 msgid "This speaker is discovered"
 msgstr "已发现此音箱"
-
-#: frontend/src/components/signal.jsx
-msgid "Time to read the speaker state, including router overhead. Audio delay is not measured."
-msgstr "读取音箱状态的耗时，包含路由器处理时间。实际出声延迟需另行测量。"
 
 #: frontend/src/lib/i18n.js
 msgid "Turn on a discovery engine in Settings, then scan. Keep your speaker online on the same LAN and enable DLNA when required."
@@ -962,7 +1014,6 @@ msgstr "先在“设置”中启用发现引擎，再进行扫描。请保持音
 msgid "UPnP"
 msgstr "UPnP"
 
-#: frontend/src/components/rail.jsx
 #: frontend/src/lib/presentation.js
 msgid "UPnP / DLNA"
 msgstr "UPnP / DLNA"
@@ -987,9 +1038,20 @@ msgstr "UPnP 搜索版本（仅 UPnP）"
 msgid "UPnP volume limit"
 msgstr "UPnP 音量上限"
 
-#: frontend/src/components/chrome.jsx
 #: frontend/src/components/device.jsx
 #: frontend/src/components/rail.jsx
+msgid "Undiscovered"
+msgstr "未发现"
+
+#: frontend/src/components/rail.jsx
+msgid "Undiscovered configured devices"
+msgstr "未发现的已配置设备"
+
+#: frontend/src/components/chrome.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/rail.jsx
+#: frontend/src/components/signal.jsx
+#: frontend/src/components/signal.jsx
 #: frontend/src/components/signal.jsx
 #: frontend/src/lib/presentation.js
 #: frontend/src/lib/presentation.js
@@ -1000,11 +1062,6 @@ msgstr "未知"
 #: frontend/src/lib/presentation.js
 msgid "Unknown — the engines expose no documented playback status, so this is never inferred from the broadcast state."
 msgstr "未知 — 引擎没有文档化的播放状态，因此不会根据广播状态推断。"
-
-#: frontend/src/components/device.jsx
-#: frontend/src/components/rail.jsx
-msgid "Unnamed speaker"
-msgstr "未命名音箱"
 
 #: frontend/src/App.jsx
 msgid "Unsaved changes"

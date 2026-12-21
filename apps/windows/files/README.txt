@@ -1,4 +1,4 @@
-AirBridge for Windows x86 · 隔空音箱
+AirBridge for Windows x86
 =====================================
 
 将 AirPlay 1 音频桥接到同一局域网内的 DLNA 或 Chromecast 音箱。

@@ -7,7 +7,7 @@ import { DeviceRail } from './rail.jsx';
 import { Signal } from './signal.jsx';
 import { ServiceDrawer } from './service-panel.jsx';
 
-function EmptyWorkspace({ onScan, scanState, t }) {
+function EmptyWorkspace({ scanState, t }) {
   const _ =
     typeof t === 'function'
       ? t
@@ -28,20 +28,6 @@ function EmptyWorkspace({ onScan, scanState, t }) {
           'Scan for UPnP and DLNA speakers. Chromecast discovery runs separately in the Cast engine.',
         )}
       </p>
-      <Button
-        type="button"
-        onClick={onScan}
-        disabled={scanState.locked || scanState.disabled || scanState.running}
-      >
-        <Compass />
-        {scanState.broadcastOnly
-          ? scanState.running
-            ? _('Checking broadcast')
-            : _('Check AirPlay broadcast')
-          : scanState.running
-            ? _('Scanning speakers')
-            : _('Start discovery')}
-      </Button>
       {scanState.disabled && !scanState.running && !scanState.unavailable ? (
         <small>{_('Enable UPnP in Global settings to scan.')}</small>
       ) : null}
@@ -60,7 +46,8 @@ function EmptyWorkspace({ onScan, scanState, t }) {
 export function Workspace({
   status,
   presentation,
-  devices,
+  speakers,
+  profiles,
   selectedKey,
   selectedDevice,
   deviceValues,
@@ -134,13 +121,14 @@ export function Workspace({
             aria-expanded={railOpen}
             onClick={() => setRailOpen((open) => !open)}
           >
-            {_('Speakers')} ({devices.length})
+            {_('Speakers')} ({speakers.length})
           </button>
           <DeviceRail
-            devices={devices}
+            speakers={speakers}
+            profiles={profiles}
             selectedKey={selectedKey}
-            onSelect={(key) => {
-              onSelect(key);
+            onSelect={(selection) => {
+              onSelect(selection);
               setRailOpen(false);
             }}
             onScan={onScan}
@@ -152,33 +140,33 @@ export function Workspace({
 
         <main className="ac-main">
           {selectedDevice ? (
-            <>
-              <DeviceHero device={selectedDevice} presentation={presentation} t={t} />
-              <Signal
-                device={selectedDevice}
-                status={status}
-                scan={scanState}
-                busy={busy}
-                disabled={deviceValues[selectedDevice.section]?.enabled === '0'}
-                onScan={onScan}
-                presentation={presentation}
-                t={t}
-              />
-              <DeviceEditor
-                busy={busy}
-                main={mainValues}
-                device={selectedDevice}
-                values={selectedDevice.section ? deviceValues[selectedDevice.section] : null}
-                fields={deviceFields}
-                rules={rules}
-                onChange={onDeviceChange}
-                presentation={presentation}
-                t={t}
-                inheritLabel={inheritLabel}
-              />
-            </>
+            <DeviceHero device={selectedDevice} presentation={presentation} t={t} />
           ) : (
-            <EmptyWorkspace onScan={onScan} scanState={scanControls} t={t} />
+            <EmptyWorkspace scanState={scanControls} t={t} />
+          )}
+          <Signal
+            device={selectedDevice}
+            status={status}
+            scan={scanState}
+            busy={busy}
+            disabled={selectedDevice && deviceValues[selectedDevice.section]?.enabled === '0'}
+            onScan={onScan}
+            presentation={presentation}
+            t={t}
+          />
+          {selectedDevice && (
+            <DeviceEditor
+              busy={busy}
+              main={mainValues}
+              device={selectedDevice}
+              values={selectedDevice.section ? deviceValues[selectedDevice.section] : null}
+              fields={deviceFields}
+              rules={rules}
+              onChange={onDeviceChange}
+              presentation={presentation}
+              t={t}
+              inheritLabel={inheritLabel}
+            />
           )}
         </main>
       </div>

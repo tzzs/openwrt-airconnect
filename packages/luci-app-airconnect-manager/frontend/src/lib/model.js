@@ -50,6 +50,29 @@ export function deviceKey(engine, udn) {
   return engine + '\n' + udn;
 }
 
+// A UCI section alone is not evidence of a discovered receiver. Keep it
+// recoverable even when a failed status poll clears every live flag.
+export function profileOnly(device) {
+  return (
+    device.configured === true &&
+    device.online !== true &&
+    !trimTrailing(device.original_name) &&
+    !device.last_seen
+  );
+}
+
+export function groupDevices(devices) {
+  const online = [],
+    history = [],
+    profiles = [];
+  for (const device of devices) {
+    if (profileOnly(device)) profiles.push(device);
+    else if (device.online === true) online.push(device);
+    else history.push(device);
+  }
+  return { speakers: online.concat(history), profiles };
+}
+
 /**
  * The AirPlay name each configured speaker will broadcast: an explicit override,
  * otherwise the name discovery reported. A speaker with neither has nothing to

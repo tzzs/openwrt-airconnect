@@ -151,7 +151,7 @@ function discovered(engine, udn, extra) {
 	let device = {
 		engine: engine, udn: udn, original_name: 'Demo Speaker', model: 'Demo Model',
 		manufacturer: 'Demo Manufacturer', address: '192.0.2.20',
-		last_seen: 1700000000, online: true
+		last_seen: time() - 60, online: true
 	};
 	for (let key in extra ?? {})
 		device[key] = extra[key];
@@ -169,13 +169,16 @@ function configDevice(engine, udn, name) {
 
 test('status reports UCI state, procd state, version and cached devices', () => {
 	let root = sandbox();
+	let bootId = '00000000-0000-0000-0000-000000000001';
+	writeFile(root + '/proc/sys/kernel/random/boot_id', bootId + '\n');
 	stub({
 		services: { 'airconnect-manager': instances({ upnp: { running: true, pid: 4242 } }) },
 		devices: [configDevice('upnp', 'uuid:demo-1', 'Configured')]
 	});
 	writeFile(root + '/usr/share/airconnect-manager/VERSION', '0.1.0\n');
 	writeFile(root + '/var/lib/airconnect-manager/devices.json', sprintf('%J\n',
-		{ scanned_at: time() - 60, devices: [discovered('upnp', 'uuid:demo-1'), discovered('cast', 'uuid:demo-2')] }));
+		{ scanned_at: time() - 60, interface: 'br-lan', boot_id: bootId,
+		  devices: [discovered('upnp', 'uuid:demo-1'), discovered('cast', 'uuid:demo-2')] }));
 	let reply = plugin().status.call({ args: {} });
 	assert(reply.enabled === true && reply.interface == 'br-lan', 'UCI state not read');
 	assert(reply.version == '0.1.0', 'version not read: ' + sprintf('%J', reply.version));
@@ -548,7 +551,9 @@ function broadcastFile(root) {
 }
 
 function writeBroadcastFile(root, value) {
-	writeFile(broadcastFile(root), sprintf('%J\n', value));
+	let bootId = '00000000-0000-0000-0000-000000000001';
+	writeFile(root + '/proc/sys/kernel/random/boot_id', bootId + '\n');
+	writeFile(broadcastFile(root), sprintf('%J\n', { ...value, interface: 'br-lan', boot_id: bootId }));
 }
 
 test('status reads the broadcast observation and reports it per engine', () => {

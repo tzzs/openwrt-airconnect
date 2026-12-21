@@ -57,7 +57,9 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
     });
   }
   const description = field.description ? (
-    <p className="text-xs text-muted-foreground">{field.description}</p>
+    <p id={id + '-description'} className="text-xs text-muted-foreground">
+      {field.description}
+    </p>
   ) : null;
 
   if (field.kind === 'flag' && !field.inherit) {
@@ -111,6 +113,7 @@ export function Field({ field, value, onChange, rules, idPrefix, inheritLabel })
         id={id}
         value={effectiveValue ?? ''}
         placeholder={field.placeholder || ''}
+        aria-describedby={field.description ? id + '-description' : undefined}
         aria-invalid={invalid ? 'true' : undefined}
         onChange={(event) => onChange(event.target.value)}
       />

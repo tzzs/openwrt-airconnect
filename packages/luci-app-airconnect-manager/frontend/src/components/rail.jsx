@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, Compass, Search, Speaker, X } from 'lucide-react';
 
+import { deviceKey } from '../lib/model.js';
 import { Button } from './ui/button.jsx';
 
 /**
@@ -11,7 +12,16 @@ import { Button } from './ui/button.jsx';
  * palette. A dark rail next to a light page read as a second application; a
  * rule plus a tint is enough to say "this is a different column".
  */
-export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, presentation, t }) {
+export function DeviceRail({
+  speakers,
+  profiles,
+  selectedKey,
+  onSelect,
+  onScan,
+  scanState,
+  presentation,
+  t,
+}) {
   const _ =
     typeof t === 'function'
       ? t
@@ -20,10 +30,11 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
         };
   const [query, setQuery] = useState('');
 
-  const filtered = useMemo(() => {
+  const [expanded, setExpanded] = useState(false);
+  const { visible, saved } = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return devices;
-    return devices.filter((device) =>
+    const matches = (device) =>
+      !term ||
       [
         device.name,
         device.original_name,
@@ -32,9 +43,61 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
         device.address,
         device.last_address,
         device.mac,
-      ].some((value) => value && String(value).toLowerCase().includes(term)),
+      ].some((value) => value && String(value).toLowerCase().includes(term));
+    return { visible: speakers.filter(matches), saved: profiles.filter(matches) };
+  }, [speakers, profiles, query]);
+
+  function row(device, profile) {
+    const key = deviceKey(device.engine, device.udn);
+    const selected = key === selectedKey;
+    const title =
+      device.name || device.original_name || (profile ? _('Saved configuration') : device.udn);
+    const detail = profile
+      ? device.udn
+      : device.address ||
+        device.last_address ||
+        device.mac ||
+        presentation.engineLabel(device.engine);
+    return (
+      <button
+        key={key}
+        type="button"
+        className={'ac-device-row' + (selected ? ' is-selected' : '')}
+        aria-current={selected ? 'page' : undefined}
+        onClick={() => onSelect({ key, profile })}
+      >
+        <span className="ac-device-avatar">
+          <Speaker />
+        </span>
+        <span className="ac-device-row-copy">
+          <strong title={title}>{title}</strong>
+          <span title={detail}>{detail}</span>
+        </span>
+        <span className="ac-device-row-state">
+          <span
+            className={
+              'ac-dot ac-dot-' +
+              (device.online === true
+                ? 'positive'
+                : device.online === false
+                  ? 'neutral'
+                  : 'unknown')
+            }
+          />
+          <small>
+            {profile
+              ? _('Undiscovered')
+              : device.online === false
+                ? _('Offline')
+                : device.online
+                  ? _('Discovered')
+                  : _('Unknown')}
+          </small>
+        </span>
+        <ChevronRight className="ac-row-chevron" />
+      </button>
     );
-  }, [devices, query]);
+  }
 
   const running = scanState.running || scanState.disabled;
   const checkLabel = scanState.running ? _('Checking broadcast') : _('Check AirPlay broadcast');
@@ -44,7 +107,7 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
       <div className="ac-rail-top">
         <div className="ac-rail-heading">
           <h2>{_('Speakers')}</h2>
-          <span className="ac-rail-count">{devices.length}</span>
+          <span className="ac-rail-count">{speakers.length}</span>
         </div>
         <label className="ac-search-field">
           <Search />
@@ -86,58 +149,23 @@ export function DeviceRail({ devices, selectedKey, onSelect, onScan, scanState, 
       </div>
 
       <nav className="ac-device-list" aria-label={_('Speakers')}>
-        {filtered.map((device) => {
-          const key = device.engine + '\n' + device.udn;
-          const selected = key === selectedKey;
-          const broadcast = presentation.deviceBroadcastBadge(device.broadcasting);
-          return (
-            /*
-             * A native <button> on purpose: this is a navigation
-             * list item, not an action. The shadcn Button brings
-             * the action chrome (fixed height, hover fill) that a
-             * row must not have, and <nav> semantics want the row
-             * itself to be the interactive element. It still
-             * follows the same rules as every other button:
-             * type="button" and aria-current for the selection.
-             */
+        {visible.map((device) => row(device, false))}
+        {saved.length > 0 && (
+          <>
             <button
-              key={key}
+              className="ac-profiles-toggle"
               type="button"
-              className={'ac-device-row' + (selected ? ' is-selected' : '')}
-              aria-current={selected ? 'page' : undefined}
-              onClick={() => onSelect(key)}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              <span className="ac-device-avatar">
-                <Speaker />
-              </span>
-              <span className="ac-device-row-copy">
-                <strong>{device.name || device.original_name || _('Unnamed speaker')}</strong>
-                <span>
-                  {device.address ||
-                    device.mac ||
-                    (device.engine === 'cast' ? _('Chromecast') : _('UPnP / DLNA'))}
-                </span>
-              </span>
-              <span className="ac-device-row-state">
-                <span
-                  className={
-                    'ac-dot ac-dot-' +
-                    (device.online === true
-                      ? 'positive'
-                      : device.online === false
-                        ? 'neutral'
-                        : 'unknown')
-                  }
-                />
-                <small className={broadcast.tone === 'positive' ? 'text-positive' : ''}>
-                  {broadcast.label}
-                </small>
-              </span>
-              <ChevronRight className="ac-row-chevron" />
+              <ChevronRight aria-hidden="true" />
+              <span>{_('Undiscovered configured devices')}</span>
+              <span>{saved.length}</span>
             </button>
-          );
-        })}
-        {filtered.length === 0 ? (
+            {expanded && saved.map((device) => row(device, true))}
+          </>
+        )}
+        {!visible.length && !saved.length ? (
           <div className="ac-rail-empty">
             <Search />
             <p>{query ? _('No speaker matches this search.') : _('No speakers discovered yet.')}</p>
