@@ -746,7 +746,12 @@ if (type(ARGV) == 'array' && length(ARGV) == 2 && ARGV[0] == 'refresh-worker') {
 	while (true) {
 		if (ensureDir(STATE_DIR) && !scanRunning()) {
 			observeBroadcast(ARGV[1], true);
+			// Dropping the reference alone leaves a live ubus socket per scan.
+			if (ubusConnection != null)
+				ubusConnection.disconnect();
 			ubusConnection = null;
+			// This long-lived CLI runs without periodic garbage collection.
+			gc();
 			// libubus may install a uloop signal handler. This CLI worker
 			// sleeps outside uloop and must stop immediately on procd TERM.
 			signal('TERM', 'default');
