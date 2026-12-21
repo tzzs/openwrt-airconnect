@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/tzzs/openwrt-airconnect/compare/v0.3.1...v0.3.2) (2026-12-21)
+
+### Bug Fixes
+
+* The optional mDNS refresh worker now closes its ubus connection after each scan. This prevents file descriptor exhaustion that could make LuCI and other ubus clients unavailable after about a day of continuous use. [#45](https://github.com/tzzs/openwrt-airconnect/pull/45)
+* The Windows launcher now isolates PowerShell module discovery. [#42](https://github.com/tzzs/openwrt-airconnect/pull/42)
+
 ## [0.3.1](https://github.com/tzzs/openwrt-airconnect/compare/v0.3.0...v0.3.1) (2026-12-16)
 
 
