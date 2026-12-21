@@ -61,14 +61,29 @@ export function profileOnly(device) {
   );
 }
 
-export function groupDevices(devices) {
+export function groupDevices(devices, available = true) {
   const online = [],
     history = [],
     profiles = [];
   for (const device of devices) {
-    if (profileOnly(device)) profiles.push(device);
-    else if (device.online === true) online.push(device);
-    else history.push(device);
+    // Sort by the last good reply before expiring its live indicators. If
+    // UCI order puts an offline speaker first, a failed poll must not open it.
+    const row = available
+      ? device
+      : {
+          ...device,
+          online: null,
+          broadcasting: null,
+          last_address: device.address || device.last_address,
+          address: null,
+          control_url: null,
+          control_ms: null,
+          playback_state: null,
+          playback_observed_at: null,
+        };
+    if (profileOnly(device)) profiles.push(row);
+    else if (device.online === true) online.push(row);
+    else history.push(row);
   }
   return { speakers: online.concat(history), profiles };
 }

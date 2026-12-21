@@ -165,12 +165,32 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
   await until(() => doc.querySelector('.ac-buffers').textContent.includes('FLAC:0/1152'));
   await click('Save');
   await until(() => doc.querySelector('#device-enabled-cfg456'));
+  for (const field of ['name', 'max_volume']) {
+    assert.ok(!(field in saved[0].cfg456));
+    assert.ok(!(field in validated[0].devices[0]));
+  }
+  // Clear edits after the temporary UCI section has been renamed. LuCI may
+  // unset an empty option, while this UCI double keeps the empty string.
+  for (const [key, value] of [
+    ['name', 'Override'],
+    ['max_volume', '30'],
+  ]) {
+    const input = doc.querySelector('#ac-device-cfg456-' + key);
+    const change = (next) => {
+      Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(input, next);
+      input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    };
+    change(value);
+    await until(() => db.cfg456[key] === value);
+    change('');
+    await until(() => (db.cfg456[key] ?? '') === '');
+  }
   await click('Save and apply');
   await until(() => applied.length);
   assert.deepEqual(applied, [true]);
   for (const { devices } of validated) {
-    assert.ok(!('name' in devices[0]));
-    assert.ok(!('max_volume' in devices[0]));
+    assert.equal(devices[0].name ?? '', '');
+    assert.equal(devices[0].max_volume ?? '', '');
     assert.equal(devices[0].latency, '500:0');
     assert.equal(devices[0].codec, 'flac:0/1152');
     assert.equal(devices[0].flush, '1');
@@ -180,8 +200,8 @@ test('LuCI saves a stable snapshot, rebinds anonymous sections and requests chec
     [['new123'], ['cfg456']],
   );
   for (const snapshot of saved) {
-    assert.ok(!('name' in snapshot.cfg456));
-    assert.ok(!('max_volume' in snapshot.cfg456));
+    assert.equal(snapshot.cfg456.name ?? '', '');
+    assert.equal(snapshot.cfg456.max_volume ?? '', '');
   }
   assert.deepEqual(errors, []);
   await click('Global settings');
@@ -280,6 +300,16 @@ test('saved profiles require an explicit selection and diagnostics work without 
 test('development preview mounts the built frontend and applies only to the mock backend', async (t) => {
   const { doc, w } = mountPreview(t);
   await until(() => doc.body.textContent.includes('Example living room speaker'));
+  const input = doc.querySelector('#ac-device-example-max_volume');
+  assert.equal(input.placeholder, '100');
+  const edit = (value) => {
+    Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new w.Event('input', { bubbles: true }));
+  };
+  edit('22');
+  await until(() => w.airconnectDemo.data.example.max_volume === '22');
+  edit('');
+  await until(() => !('max_volume' in w.airconnectDemo.data.example));
   (
     await until(() =>
       [...doc.querySelectorAll('button')].find(

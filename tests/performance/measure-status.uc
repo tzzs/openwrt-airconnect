@@ -268,6 +268,8 @@ test('status reply size for 1, 8, 32 and 64 devices', () => {
 		let reply = plugin().status.call({ args: {} });
 		assert(length(reply.devices) == count,
 			count + ' devices requested, ' + length(reply.devices) + ' in the reply');
+		for (let device in reply.devices)
+			assert(device.online === true, 'fixture must measure a confirmed discovery, not a saved-only record');
 		let bytes = replyBytes(reply);
 		statusSizes[count] = bytes;
 		push(rows, sprintf('      %2d device(s): %6d bytes (%s)', count, bytes, kib(bytes)));

@@ -368,19 +368,10 @@ export function App({ context }) {
     () => ({ status, configured, deviceValues }),
     [status, configured, deviceValues],
   );
-  const devices = useMemo(() => {
-    const list = mergeDevices(model);
-    return liveStatus
-      ? list
-      : list.map((device) => ({
-          ...device,
-          online: null,
-          broadcasting: null,
-          control_ms: null,
-          playback_state: null,
-          playback_observed_at: null,
-        }));
-  }, [model, liveStatus]);
+  const { speakers, profiles } = useMemo(
+    () => groupDevices(mergeDevices(model), !!liveStatus),
+    [model, liveStatus],
+  );
   const duplicates = useMemo(() => duplicateNames(model), [model]);
 
   const mainFields = useMemo(
@@ -398,7 +389,6 @@ export function App({ context }) {
 
   // Only a deliberate selection can open a saved profile. Without one, a
   // new live reply takes precedence over the previous offline history.
-  const { speakers, profiles } = useMemo(() => groupDevices(devices), [devices]);
   const matches = (device) => deviceKey(device.engine, device.udn) === selection?.key;
   const selectedDevice =
     speakers.find(matches) || (selection?.profile && profiles.find(matches)) || speakers[0] || null;
@@ -411,9 +401,11 @@ export function App({ context }) {
         setSelection({ key: deviceKey(value.engine, value.udn) });
         return;
       }
+      // Typing in an automatically selected row is also a deliberate choice.
+      if (selectedKey !== selection?.key) setSelection({ key: selectedKey });
       setDevice(section, field, value);
     },
-    [configure, setDevice],
+    [configure, setDevice, selectedKey, selection],
   );
 
   const withBusy = async (task) => {

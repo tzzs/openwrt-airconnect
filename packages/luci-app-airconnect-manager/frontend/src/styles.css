@@ -546,13 +546,19 @@
   flex-direction: column;
   position: relative;
 }
+.ac-stage:not(:first-child)::before,
 .ac-stage:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: calc(50% + 26px);
-  right: calc(-50% + 26px);
+  width: calc(50% - 25px);
   top: 17px;
   border-top: 2px dotted hsl(var(--border-strong));
+}
+.ac-stage::before {
+  left: 0;
+}
+.ac-stage::after {
+  right: 0;
 }
 .ac-stage > span {
   width: 36px;
@@ -626,7 +632,7 @@
   }
 }
 @container airconnect (max-width:540px) {
-  .ac-root .ac-panel {
+  .ac-root .ac-panel:not(.ac-disclosure) {
     padding: 0.85rem;
   }
   .ac-overview-actions {
@@ -651,12 +657,39 @@
     display: block;
     clear: both;
   }
-  .ac-path {
-    gap: 0.45rem;
+  .ac-stage > div {
+    padding: 0 0.15rem;
   }
   .ac-stage strong,
   .ac-stage small {
     font-size: 0.73rem;
+  }
+}
+@container airconnect (max-width: 365px) {
+  .ac-path {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .ac-stage {
+    flex-direction: row;
+    text-align: left;
+  }
+  .ac-stage > span {
+    flex: none;
+  }
+  .ac-stage > div {
+    flex: 1;
+  }
+  .ac-stage strong {
+    float: right;
+  }
+  .ac-stage strong + small {
+    display: block;
+    clear: both;
+  }
+  .ac-stage::before,
+  .ac-stage::after {
+    display: none;
   }
 }
 /* --- workspace ------------------------------------------------------------- */
@@ -1901,10 +1934,11 @@
     justify-content: space-between;
   }
   .ac-save-actions {
-    display: flex;
-    flex: 1;
+    flex: 1 0 100%;
     justify-content: flex-end;
-    gap: 0.4rem;
+  }
+  .ac-save-actions button {
+    flex: 1;
   }
   .ac-save-state {
     white-space: normal;

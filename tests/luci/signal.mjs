@@ -63,6 +63,30 @@ assert.deepEqual(groupDevices([saved, history, originalOnly, unknown, speaker]),
   profiles: [saved, unknown],
 });
 
+const unavailable = groupDevices(
+  [
+    history,
+    saved,
+    { ...speaker, udn: 'current', address: '192.0.2.20', control_url: 'http://192.0.2.20/control' },
+  ],
+  false,
+);
+assert.equal(unavailable.speakers[0].udn, 'current');
+assert.equal(unavailable.profiles.length, 1);
+assert.equal(unavailable.speakers[0].last_address, '192.0.2.20');
+for (const key of [
+  'online',
+  'broadcasting',
+  'control_ms',
+  'control_url',
+  'address',
+  'playback_state',
+  'playback_observed_at',
+])
+  assert.equal(unavailable.speakers[0][key], null);
+assert.equal(speaker.online, true);
+assert.equal(speaker.control_ms, 0);
+
 const fields = createFields(_);
 const rules = createRules(_);
 for (const [engine, name, global] of [
